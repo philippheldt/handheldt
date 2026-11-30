@@ -352,3 +352,40 @@ Rechnung auch über den Link in der Stripe-E-Mail online bezahlen – dann steht
 Netlify → **Forms** → Formular **„barzahlung“** → **Form notifications** → **Email notification**
 mit eurer Adresse anlegen. (Das Formular erscheint dort nach dem ersten Deploy mit dieser Änderung.)
 Ohne Benachrichtigung stehen neue Bestellungen trotzdem in der Bestellübersicht und in Stripe.
+
+## Versandbestätigung per E-Mail (Brevo)
+
+Beim Tippen auf **Als verschickt markieren** öffnet sich ein kleines Fenster:
+
+- **Sendungsnummer** (optional): wird an der Bestellung gespeichert und als Link zur
+  DHL-Sendungsverfolgung angezeigt
+- **Versandbestätigung senden**: schickt der Kundschaft eine Mail „Deine handheldt-Bestellung ist
+  unterwegs“ mit den bestellten Produkten und, falls eingetragen, dem Link zur Sendungsverfolgung.
+  Bei Abholungen heißt die Mail „… liegt zur Abholung bereit“ und bittet, per Antwort einen Termin
+  auszumachen
+
+An der Bestellung steht danach „Mail gesendet“. Klappt der Versand nicht, wird die Bestellung trotzdem
+als verschickt gespeichert und die Meldung nennt den Grund.
+
+### Einmalig einrichten
+
+Es braucht kein Postfach für handheldt.de. Brevo verschickt im Namen der Domain, Antworten gehen an
+die Adresse aus `MAIL_ANTWORT_AN` (z. B. eure bestehende Weiterleitung).
+
+1. Konto bei [brevo.com](https://www.brevo.com) anlegen (kostenlos bis 300 Mails am Tag)
+2. Brevo → **Absender, Domains & dedizierte IPs → Domains** → `handheldt.de` hinzufügen. Brevo zeigt
+   die DNS-Einträge (Brevo-Code als TXT, DKIM, ggf. DMARC). Diese dort eintragen, wo die DNS von
+   handheldt.de verwaltet werden, und in Brevo bestätigen
+3. Brevo → **Absender** → Absender `bestellung@handheldt.de` (oder eine andere Adresse auf der Domain)
+   mit Namen „handheldt“ anlegen
+4. Brevo → **SMTP & API → API-Schlüssel** → neuen Schlüssel erstellen
+5. Netlify → **Project configuration → Environment variables**:
+   - `BREVO_API_KEY` = der Schlüssel (als Secret, Scope: Functions)
+   - `MAIL_ABSENDER` = `bestellung@handheldt.de` (muss zum Absender aus Schritt 3 passen)
+   - `MAIL_ANTWORT_AN` = Adresse, an die Antworten gehen sollen
+   - optional `MAIL_ABSENDER_NAME` (Standard „handheldt“)
+6. Neu deployen. Solange `BREVO_API_KEY` fehlt, erscheint im Fenster nur der Hinweis, dass
+   Versandmails noch nicht eingerichtet sind
+
+Datenschutz: Brevo verarbeitet dabei Name und E-Mail-Adresse der Kundschaft. In Brevo den
+Auftragsverarbeitungsvertrag (AVV/DPA) abschließen und Brevo in der Datenschutzerklärung nennen.

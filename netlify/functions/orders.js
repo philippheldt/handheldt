@@ -10,6 +10,7 @@ import Stripe from "stripe";
 import { changeStock } from "../lib/catalog.js";
 import { loadEur } from "../lib/eur.js";
 import { buildEurWorkbook } from "../lib/eur-xlsx.js";
+import { buildMail, mailAktiv, sendMail } from "../lib/versandmail.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -151,6 +152,8 @@ async function loadSessionOrders() {
           positionen,
           versendet: pi?.metadata?.versendet || "",
           notiz: pi?.metadata?.notiz || "",
+          sendungsnummer: pi?.metadata?.sendungsnummer || "",
+          versandmail: pi?.metadata?.versandmail || "",
           stripeUrl: pi
             ? `https://dashboard.stripe.com/payments/${pi.id}`
             : `https://dashboard.stripe.com/checkout/sessions/${session.id}`,
@@ -233,6 +236,8 @@ async function loadInvoiceOrders() {
           };
         }),
         versendet: inv.metadata?.versendet || "",
+        sendungsnummer: inv.metadata?.sendungsnummer || "",
+        versandmail: inv.metadata?.versandmail || "",
         notiz: inv.metadata?.notiz || "",
         stripeUrl: `https://dashboard.stripe.com/invoices/${inv.id}`,
       };
@@ -272,24 +277,87 @@ async function cashAction(id, aktion) {
   return { storniert: true };
 }
 
-async function updateOrder({ art, id, versendet, notiz, aktion }) {
+// Positionen für die Versandmail: Produktname plus gewählte Größe/Farbe/Variante, ohne Spenden
+function mailPositions(items) {
+  return items
+    .filter((i) => i.meta.spende !== "ja" && !/spende/i.test(i.name))
+    .map((i) => ({
+      name: i.name,
+      menge: i.menge,
+      optionen: [i.meta.groesse && `Größe ${i.meta.groesse}`, i.meta.farbe, i.meta.variante].filter(Boolean),
+    }));
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+const result = (meta) => ({
+  versendet: meta.versendet || "",
+  notiz: meta.notiz || "",
+  sendungsnummer: meta.sendungsnummer || "",
+  versandmail: meta.versandmail || "",
+});
+
+async function updateOrder({ art, id, versendet, notiz, sendungsnummer, mail, aktion }) {
   if (aktion === "bar_bezahlt" || aktion === "stornieren") return cashAction(id, aktion);
 
   const metadata = {};
-  if (versendet !== undefined) metadata.versendet = versendet ? new Date().toISOString().slice(0, 10) : "";
+  if (versendet !== undefined) metadata.versendet = versendet ? today() : "";
   if (notiz !== undefined) metadata.notiz = String(notiz).slice(0, 480);
+  if (sendungsnummer !== undefined) metadata.sendungsnummer = String(sendungsnummer).replace(/\s+/g, "").slice(0, 60);
+  const wantsMail = Boolean(versendet && mail);
 
   if (art === "rechnung") {
     if (!/^in_[A-Za-z0-9]+$/.test(id)) throw new Error("Ungültige Rechnung.");
-    const inv = await stripe.invoices.update(id, { metadata });
-    return { versendet: inv.metadata.versendet || "", notiz: inv.metadata.notiz || "" };
+    let inv = await stripe.invoices.update(id, { metadata });
+    let mailFehler = "";
+    if (wantsMail) {
+      try {
+        if (!mailAktiv()) throw new Error("In Netlify ist noch kein BREVO_API_KEY eingetragen.");
+        if (!inv.customer_email) throw new Error("Zu dieser Rechnung ist keine E-Mail-Adresse hinterlegt.");
+        const mailContent = buildMail({
+          kunde: inv.customer_name,
+          abholung: inv.metadata?.abholung === "ja",
+          sendungsnummer: inv.metadata.sendungsnummer,
+          nummer: inv.number,
+          positionen: mailPositions(inv.lines.data.map((l) => ({ name: l.description || "Position", menge: l.quantity || 1, meta: l.metadata || {} }))),
+        });
+        await sendMail({ to: inv.customer_email, name: inv.customer_name, ...mailContent });
+        inv = await stripe.invoices.update(id, { metadata: { versandmail: today() } });
+      } catch (error) {
+        mailFehler = error.message;
+      }
+    }
+    return { ...result(inv.metadata), ...(mailFehler && { mailFehler }) };
   }
 
   if (!/^cs_[A-Za-z0-9_]+$/.test(id)) throw new Error("Ungültige Bestellung.");
-  const session = await stripe.checkout.sessions.retrieve(id);
+  const session = await stripe.checkout.sessions.retrieve(id, { expand: ["shipping_cost.shipping_rate"] });
   if (!session.payment_intent) throw new Error("Zu dieser Bestellung gibt es keinen Zahlungsvorgang.");
-  const pi = await stripe.paymentIntents.update(session.payment_intent, { metadata });
-  return { versendet: pi.metadata.versendet || "", notiz: pi.metadata.notiz || "" };
+  let pi = await stripe.paymentIntents.update(session.payment_intent, { metadata });
+  let mailFehler = "";
+  if (wantsMail) {
+    try {
+      if (!mailAktiv()) throw new Error("In Netlify ist noch kein BREVO_API_KEY eingetragen.");
+      const email = session.customer_details?.email;
+      if (!email) throw new Error("Zu dieser Bestellung ist keine E-Mail-Adresse hinterlegt.");
+      const lineItems = await stripe.checkout.sessions
+        .listLineItems(id, { limit: 100, expand: ["data.price.product"] })
+        .autoPagingToArray({ limit: 100 });
+      const rate = typeof session.shipping_cost?.shipping_rate === "object" ? session.shipping_cost.shipping_rate : null;
+      const kunde = session.customer_details?.name || "";
+      const mailContent = buildMail({
+        kunde,
+        abholung: /abholung/i.test(rate?.display_name || ""),
+        sendungsnummer: pi.metadata.sendungsnummer,
+        nummer: pi.id.slice(-8).toUpperCase(),
+        positionen: mailPositions(lineItems.map((i) => ({ name: i.price?.product?.name || i.description, menge: i.quantity, meta: i.price?.product?.metadata || {} }))),
+      });
+      await sendMail({ to: email, name: kunde, ...mailContent });
+      pi = await stripe.paymentIntents.update(pi.id, { metadata: { versandmail: today() } });
+    } catch (error) {
+      mailFehler = error.message;
+    }
+  }
+  return { ...result(pi.metadata), ...(mailFehler && { mailFehler }) };
 }
 
 export const handler = async (event) => {
@@ -316,7 +384,7 @@ export const handler = async (event) => {
     if (event.httpMethod === "GET") {
       const [shop, rechnungen] = await Promise.all([loadSessionOrders(), loadInvoiceOrders()]);
       const bestellungen = [...shop, ...rechnungen].sort((a, b) => b.datum - a.datum);
-      return json(200, { bestellungen, stand: Math.floor(Date.now() / 1000) });
+      return json(200, { bestellungen, stand: Math.floor(Date.now() / 1000), mailAktiv: mailAktiv() });
     }
     if (event.httpMethod === "POST") {
       const body = JSON.parse(event.body || "{}");

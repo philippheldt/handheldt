@@ -235,6 +235,20 @@ select.field { appearance: auto; }
 .variants td { padding: 10px 0; border-top: 1px solid var(--line); vertical-align: middle; }
 .variants td.qty { width: 3.5em; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
 .variants .who { display: block; margin-top: 2px; line-height: 1.4; font-size: 0.8rem; color: var(--muted); }
+/* Fenster "Als verschickt markieren": Sendungsnummer und Versandmail */
+.sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(12, 11, 33, 0.35); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 480px; background: var(--frame); border-radius: 14px 14px 0 0; padding: 20px max(20px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); display: grid; gap: var(--gap-3); box-shadow: 0 -10px 40px rgba(12, 11, 33, 0.2); }
+@media (min-width: 560px) { .sheet-backdrop { align-items: center; } .sheet { border-radius: 14px; } }
+.sheet h2 { font-size: 1.15rem; }
+.sheet .sub { margin: 4px 0 0; color: var(--muted); font-size: 0.875rem; }
+.sheet label.field-label { display: block; margin-bottom: 6px; font-size: 0.875rem; font-weight: 600; }
+.check { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--standard-radius); background: var(--secondary-color); cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--primary-color); }
+.check span { overflow-wrap: anywhere; }
+.check small { display: block; color: var(--muted); }
+.note-muted { margin: 0; color: var(--muted); font-size: 0.875rem; }
+.tracking { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; }
+.tracking svg { width: 16px; height: 16px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .toast { position: fixed; z-index: 40; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--primary-color); color: var(--secondary-color); padding: 0.6rem 1.1rem; border-radius: var(--standard-radius); font-weight: 500; box-shadow: 0 10px 40px rgba(12, 11, 33, 0.25); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -306,6 +320,27 @@ select.field { appearance: auto; }
   <p class="error" id="load-error" hidden></p>
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
+<div class="sheet-backdrop" id="ship-sheet" hidden>
+  <form class="sheet" id="ship-form" role="dialog" aria-modal="true" aria-labelledby="ship-title">
+    <div>
+      <h2 id="ship-title">Als verschickt markieren</h2>
+      <p class="sub" id="ship-sub"></p>
+    </div>
+    <div id="ship-tracking-wrap">
+      <label class="field-label" for="ship-tracking">Sendungsnummer (optional)</label>
+      <input class="field" id="ship-tracking" type="text" inputmode="text" autocomplete="off" placeholder="z. B. 00340434…">
+    </div>
+    <label class="check" id="ship-mail-wrap">
+      <input type="checkbox" id="ship-mail" checked>
+      <span><strong id="ship-mail-title">Versandbestätigung senden</strong><small id="ship-mail-to"></small></span>
+    </label>
+    <p class="note-muted" id="ship-mail-off" hidden></p>
+    <div class="stack-1">
+      <button class="btn" id="ship-save" type="submit">Speichern</button>
+      <button class="btn secondary" id="ship-cancel" type="button">Abbrechen</button>
+    </div>
+  </form>
+</div>
 <div class="dock" id="tabbar" hidden>
 <nav class="tabbar" aria-label="Ansicht">
   <button type="button" data-view="offen" aria-pressed="true">
@@ -344,6 +379,7 @@ select.field { appearance: auto; }
   let pw = "";
   try { pw = localStorage.getItem(KEY) || ""; } catch (e) {}
   let orders = [];
+  let mailEnabled = false;
   let view = "offen";
   const SORT_KEY = "handheldt_bestellungen_sortierung";
   let sort = "versand";
@@ -388,6 +424,7 @@ select.field { appearance: auto; }
     try {
       const data = await api("GET");
       orders = data.bestellungen;
+      mailEnabled = Boolean(data.mailAktiv);
       $("login").hidden = true;
       $("app").hidden = false;
       $("tabbar").hidden = false;
@@ -522,6 +559,7 @@ select.field { appearance: auto; }
         duePill(o),
         o.abholung && `<span class="pill pickup">Abholung${o.barzahlung ? " · Barzahlung" : ""}</span>`,
         o.versendet && `<span class="pill ok">${o.abholung ? "Abgeholt" : "Verschickt"} am ${esc(isoDatum(o.versendet))}</span>`,
+        o.versandmail && `<span class="pill ok">Mail gesendet</span>`,
         o.vorbestellung && `<span class="pill">Vorbestellung, Versand ab ${esc(isoDatum(o.vorbestellung))}</span>`,
         o.art === "rechnung" && `<span class="pill plain">Rechnung ${esc(o.nummer)}</span>`,
         !o.bezahlt && `<span class="pill alert">${o.barzahlung ? `Bar zu zahlen: ${euro(o.summe)}` : o.art === "rechnung" ? "Noch nicht bezahlt" : "Zahlung läuft noch"}</span>`,
@@ -565,6 +603,7 @@ select.field { appearance: auto; }
             ? `<button class="btn" type="button" data-cash="bar_bezahlt">Abgeholt &amp; bar bezahlt</button>
           <button class="btn secondary" type="button" data-cash="stornieren">Stornieren</button>`
             : `<button class="btn${o.versendet ? " secondary" : ""}" type="button" data-ship>${shipLabel}</button>`}
+          ${o.sendungsnummer ? `<a class="tracking" href="https://www.dhl.de/de/privatkunden/pakete-empfangen/verfolgen.html?piececode=${encodeURIComponent(o.sendungsnummer)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h11v10H2z"/><path d="M13 9h4l4 4v3h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Sendung ${esc(o.sendungsnummer)}</a>` : ""}
           <textarea class="field" rows="1" data-note placeholder="Notiz, z. B. Sendungsnr." aria-label="Interne Notiz">${esc(o.notiz)}</textarea>
           <a class="stripe-link" href="${esc(o.stripeUrl)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>In Stripe öffnen</a>
         </div>
@@ -821,6 +860,56 @@ select.field { appearance: auto; }
     }
   }
 
+  // ---------- Fenster: Sendungsnummer + Versandbestätigung ----------
+  let shipOrder = null;
+  function openShipSheet(order) {
+    shipOrder = order;
+    const pickup = order.abholung;
+    $("ship-title").textContent = pickup ? "Als abgeholt markieren" : "Als verschickt markieren";
+    $("ship-sub").textContent = order.kunde || "";
+    $("ship-tracking-wrap").hidden = pickup;
+    $("ship-tracking").value = order.sendungsnummer || "";
+    const canMail = mailEnabled && Boolean(order.email);
+    $("ship-mail-wrap").hidden = !canMail;
+    $("ship-mail").checked = canMail && !order.versandmail;
+    $("ship-mail-title").textContent = pickup ? "Mail „liegt zur Abholung bereit“ senden" : "Versandbestätigung senden";
+    $("ship-mail-to").textContent = order.versandmail ? `an ${order.email} · wurde am ${isoDatum(order.versandmail)} schon gesendet` : `an ${order.email}`;
+    $("ship-mail-off").hidden = canMail;
+    $("ship-mail-off").textContent = !mailEnabled
+      ? "Versandmails sind noch nicht eingerichtet (Brevo, siehe Anleitung)."
+      : "Zu dieser Bestellung gibt es keine E-Mail-Adresse, es wird keine Mail verschickt.";
+    $("ship-save").disabled = false;
+    $("ship-sheet").hidden = false;
+    (pickup ? $("ship-save") : $("ship-tracking")).focus();
+  }
+  function closeShipSheet() {
+    $("ship-sheet").hidden = true;
+    shipOrder = null;
+  }
+  $("ship-cancel").addEventListener("click", closeShipSheet);
+  $("ship-sheet").addEventListener("click", (e) => { if (e.target === $("ship-sheet")) closeShipSheet(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("ship-sheet").hidden) closeShipSheet(); });
+  $("ship-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const order = shipOrder;
+    if (!order) return;
+    const mail = !$("ship-mail-wrap").hidden && $("ship-mail").checked;
+    const patch = { versendet: true, mail };
+    if (!order.abholung) patch.sendungsnummer = $("ship-tracking").value.trim();
+    $("ship-save").disabled = true;
+    try {
+      const result = await api("POST", { art: order.art, id: order.id, ...patch });
+      Object.assign(order, result);
+      closeShipSheet();
+      render();
+      const done = order.abholung ? "Als abgeholt gespeichert" : "Als verschickt gespeichert";
+      toast(result.mailFehler ? `${done}, aber Mail nicht gesendet: ${result.mailFehler}` : mail ? `${done}, Mail gesendet` : done);
+    } catch (err) {
+      $("ship-save").disabled = false;
+      toast("Nicht gespeichert: " + err.message);
+    }
+  });
+
   async function save(order, patch, button) {
     if (button) button.disabled = true;
     try {
@@ -839,7 +928,10 @@ select.field { appearance: auto; }
     if (!card) return;
     const order = orders.find((o) => o.id === card.dataset.id);
     const ship = event.target.closest("[data-ship]");
-    if (ship) save(order, { versendet: !order.versendet }, ship);
+    if (ship) {
+      if (order.versendet) save(order, { versendet: false }, ship);
+      else openShipSheet(order);
+    }
     const cash = event.target.closest("[data-cash]");
     if (cash) cashAction(order, cash.dataset.cash, cash);
     if (event.target.closest("[data-copy]")) {
