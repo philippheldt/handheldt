@@ -34,7 +34,8 @@ export function buildMail({ kunde, abholung, positionen, sendungsnummer, nummer 
     ...(sendungsnummer && !abholung ? ["", `Sendungsnummer: ${sendungsnummer}`, `Sendungsverfolgung: ${trackingUrl(sendungsnummer)}`] : []),
     "",
     "Danke, dass du bei uns bestellt hast!",
-    "Viele Grüße, dein handheldt-Team",
+    "Viele Grüße",
+    "Elisa & Philipp",
     "",
     "handheldt.de",
     nummer ? `Bestellnummer ${nummer}` : "",
@@ -52,13 +53,14 @@ export function buildMail({ kunde, abholung, positionen, sendungsnummer, nummer 
 
   const html = `<!doctype html><html lang="de"><body style="margin:0;background:#f8f7f4">
   <div style="max-width:560px;margin:0 auto;padding:32px 20px;font-family:Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;color:#0c0b21">
-    <p style="margin:0 0 24px;font-weight:800;font-size:20px">handheldt</p>
+    <p style="margin:0 0 24px;text-align:center"><a href="https://handheldt.de"><img src="https://handheldt.de/img/logo.png" width="48" height="59" alt="handheldt" style="display:inline-block;width:48px;height:59px;border:0"></a></p>
     <div style="background:#ffffff;border-radius:5px;padding:24px">
       <p style="margin:0 0 12px">${esc(hallo)}</p>
       <p style="margin:0 0 20px">${esc(intro)}</p>
       <table role="presentation" style="border-collapse:collapse;width:100%;border-top:1px solid #e6e4df">${rows}</table>
       ${tracking}
-      <p style="margin:24px 0 0">Danke, dass du bei uns bestellt hast!<br>Viele Grüße, dein handheldt-Team</p>
+      <p style="margin:24px 0 0">Danke, dass du bei uns bestellt hast!</p>
+      <p style="margin:12px 0 0">Viele Grüße<br>Elisa &amp; Philipp</p>
     </div>
     <p style="margin:16px 0 0;color:#6b6b6b;font-size:13px"><a href="https://handheldt.de" style="color:#6b6b6b">handheldt.de</a>${nummer ? ` · Bestellnummer ${esc(nummer)}` : ""}</p>
   </div></body></html>`;
