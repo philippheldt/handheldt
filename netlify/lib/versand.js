@@ -37,7 +37,8 @@ const SCHAETZUNG = [
 ];
 // Varianten, die Gewicht und Dicke verändern (z. B. Kalender mit Holzblock)
 const ZUSATZ = [
-  { muster: /holzblock/i, gramm: 250, mm: 30 },
+  // Kalender mit Holzblock gesamt 122 g / 35 mm (Kalender selbst 90 g / 8 mm)
+  { muster: /holzblock/i, gramm: 32, mm: 27 },
   { muster: /klammer/i, gramm: 10, mm: 2 },
   { muster: /geldfach/i, gramm: 10, mm: 3 },
 ];
