@@ -249,6 +249,8 @@ select.field { appearance: auto; }
 .note-muted { margin: 0; color: var(--muted); font-size: 0.875rem; }
 .tracking { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; }
 .tracking svg { width: 16px; height: 16px; }
+.ship-hint { display: flex; gap: 10px; align-items: flex-start; margin-top: var(--gap-2); padding: 12px 14px; border-radius: var(--standard-radius); border: 1px dashed var(--line); font-size: 0.875rem; line-height: 1.4; }
+.ship-hint svg { width: 20px; height: 20px; flex: none; margin-top: 1px; color: var(--muted); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .toast { position: fixed; z-index: 40; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--primary-color); color: var(--secondary-color); padding: 0.6rem 1.1rem; border-radius: var(--standard-radius); font-weight: 500; box-shadow: 0 10px 40px rgba(12, 11, 33, 0.25); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -548,6 +550,17 @@ select.field { appearance: auto; }
     return [a.name, a.zeile1, a.zeile2, `${a.plz} ${a.ort}`.trim(), a.land && a.land !== "DE" ? a.land : ""].filter(Boolean).join("\n");
   }
 
+  // Günstigste passende Versandart (aus netlify/lib/versand.js), nur bei offenen Bestellungen
+  function shippingHint(o) {
+    const v = o.versandvorschlag;
+    if (!v) return "";
+    const icon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>`;
+    if (v.unbekannt) return `<div class="ship-hint">${icon}<span>Kein Versandvorschlag: Gewicht fehlt für ${esc(v.unbekannt.join(", "))}</span></div>`;
+    const cm = (v.mm / 10).toLocaleString("de-DE", { maximumFractionDigits: 1 });
+    return `<div class="ship-hint">${icon}<span><strong>${esc(v.art)}</strong>${v.preis !== null ? " · " + euro(v.preis) : ""}<br>
+      <span class="muted">ca. ${v.gramm.toLocaleString("de-DE")} g · ${cm} cm dick${v.geschaetzt ? " (geschätzt)" : ""}</span></span></div>`;
+  }
+
   function renderOrders() {
     const list = visibleOrders();
     if (!list.length) {
@@ -597,6 +610,7 @@ select.field { appearance: auto; }
         <div class="o-items">
           <table class="items"><tbody>${items}</tbody></table>
           <div class="totals small"><span class="muted">${extras}</span><strong class="num">${euro(o.summe)}</strong></div>
+          ${shippingHint(o)}
         </div>
         <div class="o-actions">
           ${o.barzahlung && !o.bezahlt

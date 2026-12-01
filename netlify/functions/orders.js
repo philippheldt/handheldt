@@ -11,6 +11,7 @@ import { changeStock } from "../lib/catalog.js";
 import { loadEur } from "../lib/eur.js";
 import { buildEurWorkbook } from "../lib/eur-xlsx.js";
 import { buildMail, mailAktiv, sendMail } from "../lib/versandmail.js";
+import { versandVorschlag } from "../lib/versand.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -382,8 +383,16 @@ export const handler = async (event) => {
       };
     }
     if (event.httpMethod === "GET") {
-      const [shop, rechnungen] = await Promise.all([loadSessionOrders(), loadInvoiceOrders()]);
-      const bestellungen = [...shop, ...rechnungen].sort((a, b) => b.datum - a.datum);
+      const [shop, rechnungen, produkte] = await Promise.all([
+        loadSessionOrders(),
+        loadInvoiceOrders(),
+        // Shop-Produkte für Gewicht/Dicke (Metadaten gewicht, dicke) beim Versandvorschlag
+        stripe.products.list({ active: true, limit: 100 }).autoPagingToArray({ limit: 1000 }),
+      ]);
+      const products = new Map(produkte.map((p) => [p.id, p]));
+      const bestellungen = [...shop, ...rechnungen]
+        .map((o) => ({ ...o, versandvorschlag: o.versendet ? null : versandVorschlag(o, products) }))
+        .sort((a, b) => b.datum - a.datum);
       return json(200, { bestellungen, stand: Math.floor(Date.now() / 1000), mailAktiv: mailAktiv() });
     }
     if (event.httpMethod === "POST") {
