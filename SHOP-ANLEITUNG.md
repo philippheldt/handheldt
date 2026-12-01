@@ -389,3 +389,21 @@ die Adresse aus `MAIL_ANTWORT_AN` (z. B. eure bestehende Weiterleitung).
 
 Datenschutz: Brevo verarbeitet dabei Name und E-Mail-Adresse der Kundschaft. In Brevo den
 Auftragsverarbeitungsvertrag (AVV/DPA) abschließen und Brevo in der Datenschutzerklärung nennen.
+
+## Versandvorschlag
+
+An jeder offenen Bestellung steht die günstigste passende Versandart, z. B. „Großbrief · 1,80 €,
+ca. 230 g · 1,3 cm dick“. Berechnet wird sie aus Gewicht und Dicke der Produkte plus Verpackung
+(Umschlag bei Briefen, Karton bei Päckchen) anhand der Grenzen von Deutscher Post und DHL:
+Standardbrief, Kompaktbrief, Großbrief, Maxibrief, DHL Päckchen S/M, DHL Paket 2 kg.
+
+Gewicht und Dicke pro Produkt in Stripe als Metadaten hinterlegen (sonst gelten Schätzwerte, dann
+steht „geschätzt“ dabei):
+
+| Schlüssel | Beispiel | Bedeutung |
+| --- | --- | --- |
+| `gewicht` | `210` | Gewicht eines Stücks in Gramm, versandfertig gefaltet |
+| `dicke` | `12` | Dicke eines Stücks in Millimetern, versandfertig gefaltet |
+
+Preise und Grenzen stehen in `netlify/lib/versand.js` (Stand 2026). Bei Portoänderungen dort anpassen –
+für 2027 sind höhere Briefpreise und kleinere Päckchen S angekündigt.
