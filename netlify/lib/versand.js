@@ -37,8 +37,9 @@ const SCHAETZUNG = [
 ];
 // Varianten, die Gewicht und Dicke verändern (z. B. Kalender mit Holzblock)
 const ZUSATZ = [
-  // Kalender mit Holzblock gesamt 122 g / 35 mm (Kalender selbst 90 g / 8 mm)
-  { muster: /holzblock/i, gramm: 32, mm: 27 },
+  // Kalender mit Holzblock gesamt 122 g / 35 mm (Kalender selbst 90 g / 8 mm).
+  // nebeneinander: mehrere Holzblöcke liegen nebeneinander, die Dicke zählt nur einmal
+  { muster: /holzblock/i, gramm: 32, mm: 27, nebeneinander: true },
   { muster: /klammer/i, gramm: 10, mm: 2 },
   { muster: /geldfach/i, gramm: 10, mm: 3 },
 ];
@@ -57,8 +58,13 @@ function stueck(position, product) {
   let mm = num(meta.dicke) ?? guess?.mm ?? null;
   const geschaetzt = num(meta.gewicht) === null || num(meta.dicke) === null;
   const extra = ZUSATZ.find((z) => z.muster.test(position.variante || ""));
-  if (extra && gramm !== null) { gramm += extra.gramm; mm += extra.mm; }
-  return { gramm, mm, geschaetzt };
+  let mmNebeneinander = 0;
+  if (extra && gramm !== null) {
+    gramm += extra.gramm;
+    if (extra.nebeneinander) mmNebeneinander = extra.mm;
+    else mm += extra.mm;
+  }
+  return { gramm, mm, mmNebeneinander, geschaetzt };
 }
 
 // order: { abholung, positionen: [{ produktId, name, variante, menge }] }
@@ -67,6 +73,7 @@ export function versandVorschlag(order, products) {
   if (order.abholung || !order.positionen?.length) return null;
   let gramm = 0;
   let mm = 0;
+  let mmNebeneinander = 0; // dickstes Teil, das neben den anderen liegt (z. B. Holzblöcke)
   let geschaetzt = false;
   const unbekannt = [];
   for (const p of order.positionen) {
@@ -74,9 +81,11 @@ export function versandVorschlag(order, products) {
     if (s.gramm === null) { unbekannt.push(p.name); continue; }
     gramm += s.gramm * p.menge;
     mm += s.mm * p.menge;
+    mmNebeneinander = Math.max(mmNebeneinander, s.mmNebeneinander);
     geschaetzt ||= s.geschaetzt;
   }
   if (unbekannt.length) return { unbekannt };
+  mm += mmNebeneinander;
 
   // Erst als Brief probieren (mit Umschlag), sonst als Päckchen/Paket (mit Karton)
   const brief = { gramm: gramm + UMSCHLAG.gramm, mm: mm + UMSCHLAG.mm };
