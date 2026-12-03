@@ -384,9 +384,9 @@ function showVacationDelay(badge, product) {
       if (shifted !== product.preorderDate) badge.innerText += ` · wegen Urlaub ab ${vacation.formatDate(shifted)}`;
       return;
     }
-    // Vor dem Bestellschluss (16 Uhr am letzten Werktag davor) geht vorrätige Ware noch vor dem Urlaub raus
+    // Vor dem Bestellschluss (16 Uhr am letzten Werktag Mo–Fr davor) geht die Bestellung noch vor dem Urlaub raus
     const beforeCutoff = urlaub && !urlaub.aktiv && Date.now() < urlaub.bestellschluss;
-    const latest = product.inStock ? (beforeCutoff ? null : urlaub?.versandBis?.lager) : urlaub?.versandBis?.gefertigt;
+    const latest = beforeCutoff ? null : product.inStock ? urlaub?.versandBis?.lager : urlaub?.versandBis?.gefertigt;
     if (!latest) return;
     badge.innerText = `${product.inStock ? "Auf Lager" : "Wird für dich gefertigt"} – wegen Urlaub Versand bis spätestens ${vacation.formatDate(latest)}`;
   });

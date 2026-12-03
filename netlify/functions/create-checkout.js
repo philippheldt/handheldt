@@ -97,7 +97,7 @@ export const handler = async (event) => {
     const vacation = vacationInfo(vacations);
     // Hinweis nur, wenn der Urlaub diese Bestellung verzögert (vor dem Bestellschluss geht sie noch vorher raus)
     const beforeCutoff = vacation && !vacation.aktiv && Date.now() < vacation.bestellschluss;
-    const vacationDelay = vacation && (allInStock ? !beforeCutoff && vacation.versandBis.lager : vacation.versandBis.gefertigt);
+    const vacationDelay = vacation && !beforeCutoff && (allInStock ? vacation.versandBis.lager : vacation.versandBis.gefertigt);
     const vacationNote = vacation && !preorderDate && (vacation.aktiv || vacationDelay)
       ? vacation.aktiv
         ? `Wir sind bis zum ${formatDate(vacation.bis)} im Urlaub und verschicken deine Bestellung ab dem ${formatDate(vacation.versandAb)}.`

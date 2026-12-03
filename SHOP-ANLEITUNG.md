@@ -312,11 +312,11 @@ wählen und speichern. Es lassen sich mehrere Urlaube im Voraus planen (bis zu 5
 verschwinden von selbst. Dann passiert automatisch:
 
 - **Banner:** Ab dem gewählten Vorlauf (Standard: 2 Wochen vorher) ersetzt ein Urlaubshinweis das
-  Versand-Banner oben auf der Website, z. B. „Urlaub vom 21.12. bis 06.01. – Bestellungen bis 19.12.,
+  Versand-Banner oben auf der Website, z. B. „Urlaub vom 21.12. bis 06.01. – Bestellungen bis 18.12.,
   16 Uhr gehen noch vorher raus“, im Urlaub „Wir sind im Urlaub – Versand wieder ab 07.01.“.
   Optional mit eigenem Text.
-- **Bestellschluss:** Vorrätige Ware, die bis 16 Uhr am letzten Werktag (Mo–Sa) vor dem Urlaub
-  bestellt wird, geht noch vor dem Urlaub raus. Für diese Bestellungen erscheint kein Urlaubshinweis
+- **Bestellschluss:** Alles, was bis 16 Uhr am letzten Werktag (Mo–Fr) vor dem Urlaub bestellt
+  wird, geht noch vor dem Urlaub raus – auch Ware, die wir erst fertigen. Für diese Bestellungen erscheint kein Urlaubshinweis
   an Produktseite, Warenkorb und Kasse. Nach dem Bestellschluss heißt das Banner „Ab 21.12. sind wir im Urlaub – Versand wieder ab 07.01.“.
 - **Produktseite und Warenkorb:** Verschiebt der Urlaub die Lieferzeit, steht dort das späteste
   Versanddatum („Auf Lager – wegen Urlaub Versand bis spätestens 09.01.2027“).

@@ -427,9 +427,9 @@
     const info = vacation?.urlaub;
     if (!info || preorderDate) return "";
     const allInStock = cart.every((item) => item.inStock !== false);
-    // Vor dem Bestellschluss (16 Uhr am letzten Werktag davor) geht vorrätige Ware noch vor dem Urlaub raus
+    // Vor dem Bestellschluss (16 Uhr am letzten Werktag Mo–Fr davor) geht die Bestellung noch vor dem Urlaub raus
     const beforeCutoff = !info.aktiv && Date.now() < info.bestellschluss;
-    const latest = allInStock ? (beforeCutoff ? null : info.versandBis?.lager) : info.versandBis?.gefertigt;
+    const latest = beforeCutoff ? null : allInStock ? info.versandBis?.lager : info.versandBis?.gefertigt;
     if (!info.aktiv && !latest) return "";
     const range = `${formatDate(info.von)} bis ${formatDate(info.bis)}`;
     const text = info.aktiv

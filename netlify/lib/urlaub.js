@@ -122,12 +122,12 @@ export function currentPeriod(periods, today = todayInGermany()) {
   return periods.find((p) => p.bis >= today) || null;
 }
 
-// Bestellschluss vor dem Urlaub: 16 Uhr am letzten Werktag (Mo–Sa) vor dem ersten Urlaubstag.
-// Was bis dahin bestellt wird (vorrätige Ware), geht noch vor dem Urlaub raus.
+// Bestellschluss vor dem Urlaub: 16 Uhr am letzten Werktag (Mo–Fr, samstags wird nicht verschickt)
+// vor dem ersten Urlaubstag. Was bis dahin bestellt wird, geht noch vor dem Urlaub raus.
 export const CUTOFF_HOUR = 16;
 export function cutoffDay(period) {
   let day = addDays(period.von, -1);
-  while (isSunday(day)) day = addDays(day, -1);
+  while ([0, 6].includes(new Date(`${day}T12:00:00Z`).getUTCDay())) day = addDays(day, -1);
   return day;
 }
 
@@ -144,15 +144,14 @@ const isoOf = (now) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berl
 const dayBefore = (a, b) => (a < b ? a : b);
 
 // Spätester Versandtag für eine Bestellung zum Zeitpunkt now (vorrätig: 5 Werktage, gefertigt: 14 Tage).
-// Vor dem Bestellschluss geht vorrätige Ware noch vor dem Urlaub raus (spätestens am Bestellschluss-Tag),
+// Vor dem Bestellschluss geht die Bestellung noch vor dem Urlaub raus (spätestens am Bestellschluss-Tag),
 // danach werden die Urlaubstage übersprungen.
 export function latestShipFor(now, { inStock }, periods) {
   const today = isoOf(now);
   const estimate = inStock ? { unit: "business_day", value: 5 } : { unit: "day", value: 14 };
   const normal = latestShipDay(today, estimate, []);
   const period = currentPeriod(periods, today);
-  if (inStock && period && today < period.von && now.getTime() < cutoffTime(period)) {
-    // Weitere Urlaube danach spielen bei 5 Werktagen keine Rolle
+  if (period && today < period.von && now.getTime() < cutoffTime(period)) {
     return dayBefore(normal, cutoffDay(period));
   }
   return latestShipDay(today, estimate, periods);
@@ -175,12 +174,13 @@ export function vacationInfo(periods, now = new Date()) {
       : `Ab ${formatShort(period.von)} sind wir im Urlaub – Versand wieder ab ${formatShort(resume)}`;
 
   // Spätester Versand, nur wenn der Urlaub ihn nach hinten schiebt (null = kein Hinweis nötig).
-  // Bei vorrätiger Ware der Wert für Bestellungen NACH dem Bestellschluss: vorher geht sie noch vor dem
-  // Urlaub raus, das prüfen Kasse und Browser selbst mit "bestellschluss" (so stimmt es auch mit
-  // zwischengespeicherter Antwort um 16 Uhr).
-  const normalLager = latestShipDay(today, { unit: "business_day", value: 5 }, []);
-  const lager = latestShipDay(today, { unit: "business_day", value: 5 }, periods);
-  const gefertigt = latestShipFor(now, { inStock: false }, periods);
+  // Werte für Bestellungen NACH dem Bestellschluss: vorher geht alles noch vor dem Urlaub raus, das
+  // prüfen Kasse und Browser selbst mit "bestellschluss" (so stimmt es auch mit zwischengespeicherter
+  // Antwort um 16 Uhr).
+  const delayed = (estimate) => {
+    const latest = latestShipDay(today, estimate, periods);
+    return latest > latestShipDay(today, estimate, []) ? latest : null;
+  };
 
   return {
     von: period.von,
@@ -192,8 +192,8 @@ export function vacationInfo(periods, now = new Date()) {
     bestellschlussTag: cutoffDay(period),
     banner: showBanner ? period.text || standardText : null,
     versandBis: {
-      lager: lager > normalLager ? lager : null,
-      gefertigt: gefertigt > latestShipFor(now, { inStock: false }, []) ? gefertigt : null,
+      lager: delayed({ unit: "business_day", value: 5 }),
+      gefertigt: delayed({ unit: "day", value: 14 }),
     },
   };
 }
@@ -213,8 +213,10 @@ export function deliveryEstimate({ allInStock, preorderDate }, periods, now = ne
     : { minimum: { unit: "day", value: 1 }, maximum: { unit: "day", value: 14 } };
   const latest = latestShipFor(now, { inStock: allInStock }, periods);
   if (latest === latestShipFor(now, { inStock: allInStock }, [])) return normal;
-  // Vor dem Bestellschluss: frühestens morgen; danach erst nach dem Urlaub
-  const earliest = latest < (currentPeriod(periods, today)?.von || "9999") ? addDays(today, 1) : nextShipDay(addDays(today, 1), periods);
+  // Vor dem Bestellschluss: frühestens morgen; danach (und im Urlaub) erst nach dem Urlaub
+  const period = currentPeriod(periods, today);
+  const afterCutoff = period && (today >= period.von || now.getTime() >= cutoffTime(period));
+  const earliest = afterCutoff ? nextShipDay(addDays(period.bis, 1), periods) : addDays(today, 1);
   return {
     minimum: { unit: "day", value: Math.min(daysBetween(earliest), daysBetween(latest)) },
     maximum: { unit: "day", value: daysBetween(latest) },
