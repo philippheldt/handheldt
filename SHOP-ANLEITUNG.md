@@ -101,6 +101,7 @@ Mit dem Metadatum `bestand` legt ihr fest, wie viele Stück verkauft werden kön
 - Optionen mit 0 sind durchgestrichen bzw. ausgegraut und nicht wählbar. Ist alles bei 0, ist
   das Produkt automatisch aus dem Shop raus (Übersicht, Startseite, Vorschläge, Kasse). In der
   Bestellübersicht unter **Bestand** steht es weiter; sobald es wieder Bestand hat, ist es zurück.
+  Wer einen alten Link auf das Produkt öffnet, landet im Konfigurator (handheldt.de/vk).
 - In den Warenkorb passt höchstens der verfügbare Bestand; vor der Kasse wird noch einmal
   geprüft.
 - Nach jeder bezahlten Bestellung zieht die Website die gekauften Stück automatisch vom

@@ -82,6 +82,9 @@ let selectedSize = null;
 let selectedColor = null;
 let selectedVariant = null;
 
+// Ziel für Links auf Produkte, die es nicht (mehr) gibt, z. B. weil sie ausverkauft sind
+const NOT_AVAILABLE_URL = "https://handheldt.de/vk";
+
 // 1. Produkt aus dem Stripe-Katalog laden (netlify/functions/products.js)
 async function loadProduct() {
   const productId = new URLSearchParams(window.location.search).get("id");
@@ -97,7 +100,8 @@ async function loadProduct() {
     if (currentProduct) {
       renderProduct();
     } else {
-      showMessage("Dieses Produkt gibt es leider nicht (mehr).");
+      // Ausverkauft oder nicht mehr im Shop: direkt zum Konfigurator (eigenes Design drucken)
+      window.location.replace(NOT_AVAILABLE_URL);
     }
   } catch (error) {
     console.error("Fehler beim Laden der Produkte:", error);
