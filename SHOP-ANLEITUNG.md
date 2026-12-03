@@ -305,6 +305,18 @@ Auszahlungen aufs Bankkonto sind Umbuchungen und erscheinen nicht. Bar-Einnahmen
 fehlen. Falls `STRIPE_SECRET_KEY` ein eingeschränkter Schlüssel ist, braucht er Leserechte für
 Balance transactions, Checkout Sessions und Invoices.
 
+### Bestand ansehen und anpassen
+
+Im Tab **Bestand** der Bestellübersicht stehen alle Shop-Produkte mit ihrem Bestand (Metadatum
+`bestand`, siehe „Bestand / Kontingente“). Ausverkaufte und fast ausverkaufte (≤ 2 Stück) stehen oben,
+Produkte ohne Bestand (unbegrenzt) eingeklappt darunter.
+
+- Mit **− / +** oder direkt eintippen, dann **Speichern**. Leeres Feld = diese Option ist unbegrenzt.
+- Über **Bestand** wählen, wie gezählt wird: unbegrenzt, insgesamt, je Größe, je Farbe, je Variante
+  oder je Kombination (z. B. Farbe + Größe). Die passenden Zeilen werden automatisch angelegt.
+- Hat sich der Bestand inzwischen geändert (z. B. weil gerade jemand bestellt hat), wird nichts
+  überschrieben: die Liste lädt neu, dann einfach nochmal anpassen.
+
 ### Urlaub planen (Urlaubsmodus)
 
 In der Bestellübersicht unter den Kacheln auf **Urlaub** tippen, ersten und letzten Urlaubstag

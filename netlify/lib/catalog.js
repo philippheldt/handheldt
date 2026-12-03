@@ -149,7 +149,7 @@ function combinations(product) {
   return sizes.flatMap((size) => colors.flatMap((color) => variants.map((variant) => ({ size, color, variant }))));
 }
 
-function toShopProduct(product) {
+export function toShopProduct(product) {
   const price = product.default_price;
   const meta = product.metadata || {};
   const sizes = parseOptions(meta.groessen);
