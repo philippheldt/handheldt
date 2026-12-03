@@ -227,6 +227,9 @@ export async function loadCatalog(stripe) {
     // Vorbestellung mit Bestellschluss: nach dem Schluss ist das Produkt offline (Shop und Kasse)
     .filter((product) => !product.preorderClosed)
     .map((product) => ({ ...product, soldOut: isSoldOut(product) }))
+    // Komplett ausverkauft (alles auf 0): raus aus dem Shop und der Kasse. In der Bestellübersicht
+    // (Tab „Bestand“) bleibt es sichtbar; wird wieder aufgefüllt, ist es automatisch zurück.
+    .filter((product) => !product.soldOut)
     .sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title, "de"));
 }
 
