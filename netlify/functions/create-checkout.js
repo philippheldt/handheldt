@@ -95,10 +95,13 @@ export const handler = async (event) => {
     const preorderDate = latestPreorder ? nextShipDay(latestPreorder, vacations) : null;
     const deliveryEstimate = estimateWithVacation({ allInStock, preorderDate }, vacations);
     const vacation = vacationInfo(vacations);
-    const vacationNote = vacation && (vacation.aktiv || vacation.versandBis.lager || vacation.versandBis.gefertigt)
+    // Hinweis nur, wenn der Urlaub diese Bestellung verzögert (vor dem Bestellschluss geht sie noch vorher raus)
+    const beforeCutoff = vacation && !vacation.aktiv && Date.now() < vacation.bestellschluss;
+    const vacationDelay = vacation && (allInStock ? !beforeCutoff && vacation.versandBis.lager : vacation.versandBis.gefertigt);
+    const vacationNote = vacation && !preorderDate && (vacation.aktiv || vacationDelay)
       ? vacation.aktiv
         ? `Wir sind bis zum ${formatDate(vacation.bis)} im Urlaub und verschicken deine Bestellung ab dem ${formatDate(vacation.versandAb)}.`
-        : `Vom ${formatDate(vacation.von)} bis ${formatDate(vacation.bis)} sind wir im Urlaub und verschicken in dieser Zeit nichts.`
+        : `Vom ${formatDate(vacation.von)} bis ${formatDate(vacation.bis)} sind wir im Urlaub – deine Bestellung verschicken wir spätestens am ${formatDate(vacationDelay)}.`
       : "";
     const preorderNote = preorderDate
       ? `Deine Bestellung enthält Vorbestellungen und wird gesammelt ab dem ${formatDate(preorderDate)} verschickt.`

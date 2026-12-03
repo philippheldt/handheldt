@@ -48,12 +48,17 @@
 
   // "2027-01-07" -> "07.01.2027"
   const formatDate = (iso) => iso.split("-").reverse().join(".");
+  const short = (iso) => formatDate(iso).slice(0, 6);
 
   function showBanner(urlaub) {
     if (!urlaub || !urlaub.banner) return;
     const banner = document.querySelector(".sticky-banner .content-wrapper");
     if (!banner) return;
     banner.textContent = urlaub.banner;
+    // Zwischengespeicherte Antwort von vor 16 Uhr: Hinweis „gehen noch vorher raus“ nach dem Bestellschluss weglassen
+    if (!urlaub.aktiv && Date.now() >= urlaub.bestellschluss && /gehen noch vorher raus/.test(urlaub.banner)) {
+      banner.textContent = `Ab ${short(urlaub.von)} sind wir im Urlaub – Versand wieder ab ${short(urlaub.versandAb)}`;
+    }
     banner.parentElement.classList.add("sticky-banner--urlaub");
   }
 
