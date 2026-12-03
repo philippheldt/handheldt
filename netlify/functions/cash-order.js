@@ -7,6 +7,7 @@
 import Stripe from "stripe";
 import { changeStock, loadCatalog } from "../lib/catalog.js";
 import { checkCart, formatDate, optionTexts, unitAmountFor } from "../lib/order.js";
+import { loadUrlaub, nextShipDay, vacationInfo } from "../lib/urlaub.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 const headers = { "Content-Type": "application/json" };
@@ -56,11 +57,18 @@ export const handler = async (event) => {
     if (checked.error) return errorResponse(checked.error.status, checked.error.message, checked.error.index);
     const { products, subtotal } = checked;
 
-    const preorderDate = products
+    // Vorbestell-Datum im Urlaub (Urlaubsmodus) rückt auf den ersten Tag danach
+    const vacations = await loadUrlaub(stripe);
+    const latestPreorder = products
       .map((product) => product.preorderDate)
       .filter(Boolean)
       .sort()
       .pop();
+    const preorderDate = latestPreorder ? nextShipDay(latestPreorder, vacations) : null;
+    const vacation = vacationInfo(vacations);
+    const vacationNote = vacation?.banner
+      ? ` Vom ${formatDate(vacation.von)} bis ${formatDate(vacation.bis)} sind wir im Urlaub, in dieser Zeit ist keine Abholung möglich.`
+      : "";
 
     const customer = await stripe.customers.create({
       name,
@@ -77,8 +85,8 @@ export const handler = async (event) => {
       auto_advance: false,
       pending_invoice_items_behavior: "exclude",
       description: preorderDate
-        ? `Barzahlung bei Abholung in Teningen. Enthält Vorbestellungen – abholbereit ab ${formatDate(preorderDate)}. Wir melden uns wegen eines Termins.`
-        : "Barzahlung bei Abholung in Teningen. Wir melden uns per E-Mail wegen eines Abholtermins.",
+        ? `Barzahlung bei Abholung in Teningen. Enthält Vorbestellungen – abholbereit ab ${formatDate(preorderDate)}. Wir melden uns wegen eines Termins.${vacationNote}`
+        : `Barzahlung bei Abholung in Teningen. Wir melden uns per E-Mail wegen eines Abholtermins.${vacationNote}`,
       footer: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet. Es gelten die AGB von handheldt (handheldt.de/agb.html).",
       metadata: {
         barzahlung: "ja",

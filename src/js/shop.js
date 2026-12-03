@@ -144,6 +144,7 @@ function renderProduct() {
     stock.classList.toggle("stock-badge--made-to-order", !currentProduct.inStock);
   }
   stock.hidden = false;
+  showVacationDelay(stock, currentProduct);
 
   // Herstellungs-Hinweis: Standard "Von Hand im Siebdruck bedruckt", eigener Text oder ausgeblendet
   const production = (currentProduct.production || "").trim();
@@ -373,6 +374,22 @@ function availableStock(choice = { size: selectedSize, color: selectedColor, var
   return window.handheldtStock.available(currentProduct, choice);
 }
 
+// Urlaubsmodus (js/urlaub.js): verschobene Lieferzeit am Produkt anzeigen
+function showVacationDelay(badge, product) {
+  const vacation = window.handheldtUrlaub;
+  if (!vacation) return;
+  vacation.ready.then(({ urlaub, zeiten }) => {
+    if (product.preorderDate) {
+      const shifted = vacation.nextShipDay(product.preorderDate, zeiten || []);
+      if (shifted !== product.preorderDate) badge.innerText += ` · wegen Urlaub ab ${vacation.formatDate(shifted)}`;
+      return;
+    }
+    const latest = product.inStock ? urlaub?.versandBis?.lager : urlaub?.versandBis?.gefertigt;
+    if (!latest) return;
+    badge.innerText = `${product.inStock ? "Auf Lager" : "Wird für dich gefertigt"} – wegen Urlaub Versand bis spätestens ${vacation.formatDate(latest)}`;
+  });
+}
+
 // Ist die Option in irgendeiner Kombination noch lieferbar? (sonst gesperrt)
 function optionAvailable(type, value) {
   return window.handheldtStock.firstAvailable(currentProduct, { [type]: value }) !== null;
@@ -487,6 +504,7 @@ function initBuyRow() {
       variant: selectedVariant,
       image: selectedImage(),
       freeShipping: currentProduct.freeShipping,
+      inStock: currentProduct.inStock,
       preorderDate: currentProduct.preorderDate,
       preorderExact: currentProduct.preorderExact,
       // Für den Warenkorb: mehr als verfügbar lässt sich nicht hineinlegen (null = unbegrenzt)
