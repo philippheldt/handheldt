@@ -90,10 +90,16 @@ button:disabled { opacity: 0.5; cursor: progress; }
 .dock { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 30; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 24px); }
 .tabbar, .sort-toggle { background: rgba(255, 255, 255, 0.86); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); box-shadow: 0 10px 34px rgba(12, 11, 33, 0.16), 0 0 0 1px rgba(12, 11, 33, 0.05); }
 .tabbar { display: flex; gap: 2px; padding: 5px; min-width: 0; border-radius: 2rem; }
-.tabbar button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 76px; padding: 7px 10px 6px; border: 0; border-radius: 1.6rem; background: transparent; color: var(--muted); font-size: 0.72rem; font-weight: 600; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.tabbar button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 64px; padding: 7px 8px 6px; border: 0; border-radius: 1.6rem; background: transparent; color: var(--muted); font-size: 0.72rem; font-weight: 600; cursor: pointer; transition: background 0.2s, color 0.2s; }
 .tabbar button svg { width: 24px; height: 24px; }
 .tabbar button[aria-pressed="true"] { background: var(--primary-color); color: var(--secondary-color); }
 .tabbar .count { font-variant-numeric: tabular-nums; opacity: 0.7; margin-left: 3px; }
+/* Sehr schmale Handys (z. B. iPhone SE): vier Tabs plus Sortierknopf enger setzen */
+@media (max-width: 370px) {
+  .tabbar button[type] { min-width: 0; padding: 7px 6px 6px; font-size: 0.66rem; }
+  .tabbar [data-count="versendet"] { display: none; }
+  .dock .sort-toggle { width: 52px; height: 52px; }
+}
 /* Runder Knopf neben der Leiste: wechselt die Sortierung */
 .sort-toggle { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%; color: var(--primary-color); cursor: pointer; transition: transform 0.15s; }
 .sort-toggle:active { transform: scale(0.94); }
@@ -244,6 +250,33 @@ select.field { appearance: auto; }
 .variants td { padding: 10px 0; border-top: 1px solid var(--line); vertical-align: middle; }
 .variants td.qty { width: 3.5em; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
 .variants .who { display: block; margin-top: 2px; line-height: 1.4; font-size: 0.8rem; color: var(--muted); }
+/* ---------- Bestand ---------- */
+.stock-list { display: grid; gap: var(--gap-2); }
+.stock-item { padding: 20px; display: grid; gap: var(--gap-2); border-left: 6px solid var(--due-ok); }
+.stock-item.low { border-left-color: var(--due-soon); }
+.stock-item.out { border-left-color: var(--due-late); }
+.stock-item.unlimited { border-left-color: var(--due-none); }
+.stock-head { display: flex; align-items: center; gap: 12px; }
+.stock-head img { width: 48px; height: 48px; object-fit: cover; border-radius: var(--standard-radius); background: var(--secondary-color); flex: none; }
+.stock-head h3 { flex: 1; min-width: 0; font-size: 1.05rem; }
+.stock-head .total { font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stock-rows { display: grid; }
+.stock-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.stock-row .opts { margin: 0; }
+.stepper { display: inline-flex; align-items: center; flex: none; border: 1px solid var(--line); border-radius: 2rem; background: var(--frame); }
+.stepper button { width: 40px; height: 40px; border: 0; background: none; font-size: 1.25rem; line-height: 1; cursor: pointer; border-radius: 50%; }
+.stepper button:hover { background: var(--hover); }
+.stepper input { width: 3.2em; border: 0; padding: 0; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; background: none; -moz-appearance: textfield; appearance: textfield; }
+.stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper input.changed { color: var(--ok); }
+.stock-mode { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-1); }
+.stock-mode label { font-size: 0.875rem; color: var(--muted); }
+.stock-mode select { flex: 1; min-width: 180px; min-height: 40px; padding: 0.4rem 0.6rem; }
+.stock-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-1); }
+.stock-unlimited { margin-top: var(--gap-2); }
+.stock-unlimited > summary { cursor: pointer; padding: 12px 4px; color: var(--muted); font-weight: 600; }
+.stock-unlimited .stock-list { margin-top: var(--gap-1); }
+
 /* Fenster "Als verschickt markieren": Sendungsnummer und Versandmail */
 .sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(12, 11, 33, 0.35); display: flex; align-items: flex-end; justify-content: center; }
 .sheet { width: 100%; max-width: 480px; background: var(--frame); border-radius: 14px 14px 0 0; padding: 20px max(20px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); display: grid; gap: var(--gap-3); box-shadow: 0 -10px 40px rgba(12, 11, 33, 0.2); }
@@ -355,6 +388,10 @@ select.field { appearance: auto; }
     <section id="production-view" hidden>
       <div class="production" id="production"></div>
     </section>
+
+    <section id="stock-view" hidden>
+      <div id="stock"></div>
+    </section>
   </div>
 
   <p class="error" id="load-error" hidden></p>
@@ -394,6 +431,10 @@ select.field { appearance: auto; }
   <button type="button" data-view="produkte" aria-pressed="false" title="Produktübersicht: was aus den offenen Bestellungen hergestellt werden muss">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11M9 12h11M9 19h11"/><path d="M4 5h.01M4 12h.01M4 19h.01"/></svg>
     <span>Produkte</span>
+  </button>
+  <button type="button" data-view="bestand" aria-pressed="false" title="Bestand: wie viel wir noch haben, anpassen">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-8h10v8"/><path d="M7 17h10"/></svg>
+    <span>Bestand</span>
   </button>
 </nav>
   <button type="button" class="sort-toggle" id="sort-toggle" aria-label="Sortierung wechseln">
@@ -883,11 +924,14 @@ select.field { appearance: auto; }
   function render() {
     renderCounts();
     const production = view === "produkte";
-    $("orders-view").hidden = production;
+    const stockView = view === "bestand";
+    $("orders-view").hidden = production || stockView;
     $("production-view").hidden = !production;
-    $("sort-toggle").hidden = production;
-    document.querySelector(".topbar h1").textContent = production ? "Produktübersicht" : "Bestellungen";
+    $("stock-view").hidden = !stockView;
+    $("sort-toggle").hidden = production || stockView;
+    document.querySelector(".topbar h1").textContent = production ? "Produktübersicht" : stockView ? "Bestand" : "Bestellungen";
     if (production) renderProduction();
+    else if (stockView) showStock();
     else {
       renderStats();
       renderOrders();
@@ -1012,7 +1056,7 @@ select.field { appearance: auto; }
     document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
     render();
   }));
-  $("search").addEventListener("input", renderOrders);
+  $("search").addEventListener("input", () => (view === "bestand" ? renderStock() : renderOrders()));
   // Lupe oben rechts öffnet das Suchfeld unter dem Kopf, X schließt und leert es
   function setSearch(open) {
     $("search").hidden = !open;
@@ -1078,13 +1122,16 @@ select.field { appearance: auto; }
     ptr.classList.add("loading");
     ptr.style.transform = "translate(-50%, 0)";
     $("ptr-text").textContent = "Wird aktualisiert …";
-    await load();
+    await (view === "bestand" ? showStock(true) : load());
     ptr.classList.remove("loading");
     ptr.style.transform = "";
   });
   // Beim Zurückkehren in die App (z. B. vom Home-Bildschirm) still neu laden
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && pw && !$("app").hidden) load();
+    if (document.visibilityState !== "visible" || !pw || $("app").hidden) return;
+    load();
+    // Bestand frisch holen, solange nichts ungespeichert bearbeitet wird
+    if (view === "bestand" && ![...stockDrafts.values()].some((d) => d.dirty)) showStock(true);
   });
 
   // EÜR-Export: Excel-Datei für ein Kalenderjahr
@@ -1127,6 +1174,246 @@ select.field { appearance: auto; }
       $("export-download").disabled = false;
     }
   });
+  // ---------- Bestand (Metadatum "bestand" der Stripe-Produkte, siehe SHOP-ANLEITUNG.md) ----------
+  let stockProducts = null;
+  let stockLoading = false;
+  // Je Produkt die aktuelle Bearbeitung: { mode, rows: [{ key, label, value }] }
+  const stockDrafts = new Map();
+  const LOW_STOCK = 2;
+
+  async function showStock(force) {
+    if (stockProducts && !force) return renderStock();
+    if (stockLoading) return;
+    stockLoading = true;
+    if (!stockProducts) $("stock").innerHTML = `<div class="white-frame empty"><p class="muted">Bestand wird geladen …</p></div>`;
+    try {
+      const res = await fetch(`${API}?bestand=1`, { headers: { "x-passwort": pw } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Fehler " + res.status);
+      stockProducts = data.produkte;
+      stockDrafts.clear();
+      renderStock();
+    } catch (err) {
+      $("stock").innerHTML = `<div class="white-frame empty"><p class="error">Bestand konnte nicht geladen werden: ${esc(err.message)}</p></div>`;
+    } finally {
+      stockLoading = false;
+    }
+  }
+
+  // Welche Aufteilungen passen zum Produkt?
+  function stockModes(p) {
+    const modes = [{ id: "keiner", label: "Unbegrenzt (kein Bestand)" }, { id: "gesamt", label: "Insgesamt" }];
+    if (p.groessen.length) modes.push({ id: "groesse", label: "Je Größe" });
+    if (p.farben.length) modes.push({ id: "farbe", label: "Je Farbe" });
+    if (p.varianten.length) modes.push({ id: "variante", label: "Je Variante" });
+    const dims = [p.farben, p.groessen, p.varianten].filter((d) => d.length);
+    if (dims.length >= 2) modes.push({ id: "kombi", label: "Je Kombination" });
+    return modes;
+  }
+  const lower = (x) => String(x).replace(/\s*\/\s*/g, "/").trim().toLowerCase();
+
+  // Zeilen für eine Aufteilung; vorhandene Werte werden übernommen (leer = unbegrenzt)
+  function stockRows(p, mode, stock) {
+    const known = new Map(Object.entries(stock?.byOption || {}).map(([k, v]) => [lower(k), v]));
+    const row = (parts) => {
+      const key = parts.join("/");
+      const value = known.has(lower(key)) ? known.get(lower(key)) : "";
+      return { key, parts, value: value === "" ? "" : String(value) };
+    };
+    if (mode === "gesamt") return [{ key: "", parts: [], value: stock?.total != null ? String(stock.total) : "" }];
+    if (mode === "groesse") return p.groessen.map((x) => row([x]));
+    if (mode === "farbe") return p.farben.map((x) => row([x]));
+    if (mode === "variante") return p.varianten.map((x) => row([x]));
+    if (mode === "kombi") {
+      let combos = [[]];
+      for (const dim of [p.farben, p.groessen, p.varianten].filter((d) => d.length)) combos = combos.flatMap((c) => dim.map((x) => [...c, x]));
+      return combos.map(row);
+    }
+    if (mode === "eigene") return Object.entries(stock?.byOption || {}).map(([key, v]) => ({ key, parts: key.split("/").map((x) => x.trim()), value: String(v) }));
+    return [];
+  }
+
+  // Aufteilung aus dem gespeicherten Bestand erkennen
+  function detectMode(p) {
+    const st = p.stock;
+    if (!st) return "keiner";
+    if (st.total != null) return "gesamt";
+    const keys = Object.keys(st.byOption).map(lower);
+    const all = (list) => keys.every((k) => list.map(lower).includes(k));
+    if (keys.every((k) => k.includes("/"))) {
+      const combos = stockRows(p, "kombi", st).map((r) => lower(r.key));
+      if (keys.every((k) => combos.includes(k))) return "kombi";
+    }
+    if (all(p.groessen)) return "groesse";
+    if (all(p.farben)) return "farbe";
+    if (all(p.varianten)) return "variante";
+    return "eigene";
+  }
+
+  function draftOf(p) {
+    if (!stockDrafts.has(p.id)) {
+      const mode = detectMode(p);
+      stockDrafts.set(p.id, { mode, rows: stockRows(p, mode, p.stock), dirty: false });
+    }
+    return stockDrafts.get(p.id);
+  }
+
+  // Bestand in der Schreibweise der Metadaten ("12" bzw. "S:4, M:9"); leere Felder = unbegrenzt
+  function draftText(d) {
+    if (d.mode === "keiner") return "";
+    if (d.mode === "gesamt") return d.rows[0].value === "" ? "" : String(Number(d.rows[0].value));
+    return d.rows.filter((r) => r.value !== "").map((r) => `${r.key}:${Number(r.value)}`).join(", ");
+  }
+
+  // Noch verfügbare Stück (null = unbegrenzt) für Kopfzeile und Farbe
+  function stockSummary(p) {
+    const st = p.stock;
+    if (!st) return { total: null, state: "unlimited" };
+    const values = st.total != null ? [st.total] : Object.values(st.byOption);
+    const total = values.reduce((n, v) => n + v, 0);
+    const state = values.every((v) => v <= 0) ? "out" : values.some((v) => v <= LOW_STOCK) ? "low" : "";
+    // Optionen ohne Eintrag sind unbegrenzt -> "7+"
+    const mode = detectMode(p);
+    const open = mode !== "gesamt" && mode !== "eigene" && stockRows(p, mode, st).some((r) => r.value === "");
+    return { total, open, state, anyOut: values.some((v) => v <= 0) };
+  }
+
+  function stockCard(p) {
+    const d = draftOf(p);
+    const sum = stockSummary(p);
+    const modes = stockModes(p);
+    if (d.mode === "eigene") modes.push({ id: "eigene", label: "Eigene Einträge" });
+    const pills = [
+      sum.state === "out" && `<span class="pill alert">Ausverkauft</span>`,
+      sum.state !== "out" && sum.anyOut && `<span class="pill alert">Teilweise ausverkauft</span>`,
+      sum.state === "low" && `<span class="pill due-soon">Nur noch wenige</span>`,
+      p.vorbestellung && `<span class="pill">Vorbestellung</span>`,
+    ].filter(Boolean).join("");
+    const rows = d.rows.map((r, i) => `
+      <div class="stock-row">
+        ${r.parts.length ? `<div class="opts">${r.parts.map((x) => `<span class="opt">${esc(x)}</span>`).join("")}</div>` : `<span class="small muted">Stück insgesamt</span>`}
+        <span class="stepper">
+          <button type="button" data-step="-1" data-row="${i}" aria-label="Eins weniger">−</button>
+          <input type="number" inputmode="numeric" min="0" step="1" data-row="${i}" value="${esc(r.value)}" placeholder="∞" aria-label="Bestand ${esc(r.parts.join(" ") || "insgesamt")}">
+          <button type="button" data-step="1" data-row="${i}" aria-label="Eins mehr">+</button>
+        </span>
+      </div>`).join("");
+    return `
+      <article class="white-frame stock-item ${sum.state}" data-stock-id="${esc(p.id)}">
+        <div class="stock-head">
+          ${p.bild ? `<img src="${esc(p.bild)}" alt="" loading="lazy">` : ""}
+          <h3>${esc(p.name)}</h3>
+          <span class="total" title="${sum.open ? "Stück insgesamt, dazu Optionen ohne Begrenzung" : "Stück insgesamt"}">${sum.total == null ? "∞" : sum.total + (sum.open ? "+" : "")}</span>
+        </div>
+        ${pills ? `<div class="pills">${pills}</div>` : ""}
+        <div class="stock-mode">
+          <label for="mode-${esc(p.id)}">Bestand</label>
+          <select class="field" id="mode-${esc(p.id)}" data-mode>${modes.map((m) => `<option value="${m.id}"${m.id === d.mode ? " selected" : ""}>${esc(m.label)}</option>`).join("")}</select>
+        </div>
+        ${rows ? `<div class="stock-rows">${rows}</div>` : ""}
+        ${d.mode !== "keiner" && d.mode !== "gesamt" ? `<p class="small muted" style="margin:0">Leeres Feld = unbegrenzt.</p>` : ""}
+        <div class="stock-actions" ${d.dirty ? "" : "hidden"}>
+          <button class="btn secondary" type="button" data-stock-reset>Verwerfen</button>
+          <button class="btn" type="button" data-stock-save>Speichern</button>
+        </div>
+      </article>`;
+  }
+
+  function renderStock() {
+    if (!stockProducts) return;
+    const q = $("search").value.trim().toLowerCase();
+    const list = stockProducts.filter((p) => !q || [p.name, ...p.groessen, ...p.farben, ...p.varianten].join(" ").toLowerCase().includes(q));
+    // Bearbeitete oder mit Bestand oben (Ausverkauft/wenig zuerst), unbegrenzte eingeklappt darunter
+    const tracked = list.filter((p) => p.stock || draftOf(p).dirty || draftOf(p).mode !== "keiner");
+    const rank = (p) => ({ out: 0, low: 1, "": 2 })[stockSummary(p).state] ?? 3;
+    tracked.sort((a, b) => rank(a) - rank(b) || a.sort - b.sort || a.name.localeCompare(b.name, "de"));
+    const free = list.filter((p) => !tracked.includes(p));
+    if (!list.length) {
+      $("stock").innerHTML = `<div class="white-frame empty"><h2>Keine Produkte gefunden.</h2></div>`;
+      return;
+    }
+    const openFree = $("stock").querySelector(".stock-unlimited")?.open || Boolean(q);
+    $("stock").innerHTML = `
+      <div class="stock-list">${tracked.map(stockCard).join("") || `<div class="white-frame empty"><p class="muted">Noch bei keinem Produkt ist ein Bestand eingetragen.</p></div>`}</div>
+      ${free.length ? `<details class="stock-unlimited"${openFree ? " open" : ""}><summary>Unbegrenzt, ohne Bestand (${free.length})</summary>
+        <div class="stock-list">${free.map(stockCard).join("")}</div></details>` : ""}`;
+  }
+
+  function stockTarget(event) {
+    const card = event.target.closest("[data-stock-id]");
+    if (!card) return {};
+    const product = stockProducts.find((p) => p.id === card.dataset.stockId);
+    return { card, product, draft: draftOf(product) };
+  }
+  function markDirty(card, product, draft) {
+    draft.dirty = draftText(draft) !== (product.bestand ? draftText({ mode: detectMode(product), rows: stockRows(product, detectMode(product), product.stock) }) : "");
+    card.querySelector(".stock-actions").hidden = !draft.dirty;
+  }
+
+  $("stock").addEventListener("click", async (event) => {
+    const { card, product, draft } = stockTarget(event);
+    if (!card) return;
+    const step = event.target.closest("[data-step]");
+    if (step) {
+      const i = Number(step.dataset.row);
+      const input = card.querySelector(`input[data-row="${i}"]`);
+      const current = input.value === "" ? 0 : Number(input.value);
+      const next = Math.max(0, current + Number(step.dataset.step));
+      input.value = String(next);
+      draft.rows[i].value = String(next);
+      input.classList.add("changed");
+      markDirty(card, product, draft);
+      return;
+    }
+    if (event.target.closest("[data-stock-reset]")) {
+      stockDrafts.delete(product.id);
+      renderStock();
+      return;
+    }
+    const save = event.target.closest("[data-stock-save]");
+    if (save) {
+      save.disabled = true;
+      try {
+        const data = await api("POST", { aktion: "bestand", produktId: product.id, bestand: draftText(draft), vorher: product.bestand });
+        product.bestand = data.bestand;
+        product.stock = data.stock;
+        stockDrafts.delete(product.id);
+        renderStock();
+        toast("Bestand gespeichert");
+      } catch (err) {
+        save.disabled = false;
+        if (err.status === 409) {
+          toast("Inzwischen geändert – neu geladen");
+          await showStock(true);
+        } else {
+          toast("Nicht gespeichert: " + err.message);
+        }
+      }
+    }
+  });
+  $("stock").addEventListener("input", (event) => {
+    const input = event.target.closest("input[data-row]");
+    if (!input) return;
+    const { card, product, draft } = stockTarget(event);
+    const value = input.value.trim();
+    draft.rows[Number(input.dataset.row)].value = value === "" ? "" : String(Math.max(0, Math.floor(Number(value)) || 0));
+    input.classList.add("changed");
+    markDirty(card, product, draft);
+  });
+  $("stock").addEventListener("change", (event) => {
+    const select = event.target.closest("[data-mode]");
+    if (!select) return;
+    const { product, draft } = stockTarget(event);
+    draft.mode = select.value;
+    draft.rows = stockRows(product, draft.mode, product.stock);
+    // Bei "Insgesamt" aus einer Aufteilung die Summe vorschlagen
+    if (draft.mode === "gesamt" && product.stock && product.stock.total == null) {
+      draft.rows[0].value = String(Object.values(product.stock.byOption).reduce((n, v) => n + v, 0));
+    }
+    draft.dirty = draftText(draft) !== draftText({ mode: detectMode(product), rows: stockRows(product, detectMode(product), product.stock) }) || (draft.mode === "keiner" && Boolean(product.bestand));
+    renderStock();
+  });
+
   // ---------- Urlaubsmodus (netlify/lib/urlaub.js) ----------
   const kurz = (iso) => isoDatum(iso);
   function renderVacations() {

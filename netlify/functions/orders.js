@@ -3,12 +3,14 @@
 // GET  -> alle bezahlten Shop-Bestellungen und separat abgerechneten Rechnungen aus Stripe
 // POST -> Bestellung als verschickt / nicht verschickt markieren, interne Notiz speichern,
 //         mit { aktion: "urlaub", urlaub: [...] } geplante Urlaube speichern (Urlaubsmodus, netlify/lib/urlaub.js)
+// GET ?bestand=1 -> Bestandsliste aller Shop-Produkte; POST { aktion: "bestand", produktId, bestand, vorher }
+//         speichert das Metadatum "bestand" (Schreibweise wie in SHOP-ANLEITUNG.md, leer = unbegrenzt)
 // Zugriff nur mit dem Passwort aus der Netlify-Variable BESTELLUNGEN_PASSWORT (Header x-passwort).
 // Der Versandstatus steht in Stripe: bei Shop-Bestellungen am Zahlungsvorgang (PaymentIntent),
 // bei Rechnungen an der Rechnung, jeweils in den Metadaten "versendet" und "notiz".
 import { createHash, timingSafeEqual } from "node:crypto";
 import Stripe from "stripe";
-import { changeStock } from "../lib/catalog.js";
+import { changeStock, formatStock, parseStock, toShopProduct } from "../lib/catalog.js";
 import { loadEur } from "../lib/eur.js";
 import { buildEurWorkbook } from "../lib/eur-xlsx.js";
 import { buildMail, mailAktiv, sendMail } from "../lib/versandmail.js";
@@ -280,6 +282,53 @@ async function cashAction(id, aktion) {
   return { storniert: true };
 }
 
+// Bestandsliste: alle aktiven Shop-Produkte mit Optionen und Bestand
+async function loadStockList() {
+  const products = await stripe.products
+    .list({ active: true, limit: 100, expand: ["data.default_price"] })
+    .autoPagingToArray({ limit: 500 });
+  return products
+    .filter((p) => p.default_price && typeof p.default_price === "object" && p.default_price.type === "one_time")
+    .map((product) => {
+      const shop = toShopProduct(product);
+      return {
+        id: product.id,
+        name: product.name,
+        bild: product.images?.[0] || "",
+        groessen: shop.sizes,
+        farben: shop.colors.map((c) => c.name),
+        varianten: shop.variants,
+        bestand: product.metadata?.bestand || "",
+        stock: shop.stock,
+        vorbestellung: Boolean(shop.preorderDate),
+        sort: shop.sort,
+      };
+    })
+    .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name, "de"));
+}
+
+class Conflict extends Error {}
+
+// Bestand eines Produkts setzen. "vorher" ist der Wert, den die Übersicht kannte: hat sich der Bestand
+// inzwischen geändert (z. B. durch eine Bestellung), wird nichts überschrieben.
+async function saveStock({ produktId, bestand, vorher }) {
+  if (!/^prod_[A-Za-z0-9]+$/.test(String(produktId))) throw new Error("Ungültiges Produkt.");
+  const text = String(bestand ?? "").trim();
+  const parsed = parseStock(text);
+  if (text && !parsed) throw new Error("Bestand nicht lesbar. Beispiele: „20“ oder „S:5, M:3“.");
+  const product = await stripe.products.retrieve(produktId);
+  const current = product.metadata?.bestand || "";
+  if (vorher !== undefined && current !== String(vorher)) {
+    const error = new Conflict("Der Bestand wurde inzwischen geändert (z. B. durch eine Bestellung). Bitte neu laden und nochmal anpassen.");
+    error.bestand = current;
+    throw error;
+  }
+  // Leerer Wert löscht das Metadatum (= unbegrenzt)
+  const value = parsed ? formatStock(parsed) : "";
+  const updated = await stripe.products.update(produktId, { metadata: { bestand: value } });
+  return { bestand: updated.metadata?.bestand || "", stock: parseStock(updated.metadata?.bestand) };
+}
+
 // Positionen für die Versandmail: Produktname plus gewählte Größe/Farbe/Variante, ohne Spenden
 function mailPositions(items) {
   return items
@@ -384,6 +433,9 @@ export const handler = async (event) => {
         isBase64Encoded: true,
       };
     }
+    if (event.httpMethod === "GET" && event.queryStringParameters?.bestand) {
+      return json(200, { produkte: await loadStockList() });
+    }
     if (event.httpMethod === "GET") {
       const [shop, rechnungen, produkte, urlaub] = await Promise.all([
         loadSessionOrders(),
@@ -401,10 +453,12 @@ export const handler = async (event) => {
     if (event.httpMethod === "POST") {
       const body = JSON.parse(event.body || "{}");
       if (body.aktion === "urlaub") return json(200, { urlaub: await saveUrlaub(stripe, body.urlaub) });
+      if (body.aktion === "bestand") return json(200, await saveStock(body));
       return json(200, await updateOrder(body));
     }
     return json(405, { error: "Methode nicht erlaubt." });
   } catch (error) {
+    if (error instanceof Conflict) return json(409, { error: error.message, bestand: error.bestand });
     console.error("Bestellungen:", error);
     return json(500, { error: error.message || "Bestellungen konnten nicht geladen werden." });
   }
