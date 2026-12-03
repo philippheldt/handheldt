@@ -2,6 +2,7 @@
 import Stripe from "stripe";
 import { loadCatalog } from "../lib/catalog.js";
 import { checkCart, formatDate, optionTexts, unitAmountFor } from "../lib/order.js";
+import { deliveryEstimate as estimateWithVacation, loadUrlaub, nextShipDay, vacationInfo } from "../lib/urlaub.js";
 
 // Initialisiere Stripe mit dem Key aus den Umgebungsvariablen
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
@@ -26,8 +27,8 @@ export const handler = async (event) => {
     const { items, aufrunden } = JSON.parse(event.body);
     const siteUrl = process.env.URL || "https://bright-taffy-986c8a.netlify.app";
 
-    // Nur Produkte zulassen, die aktuell in Stripe aktiv sind
-    const catalog = await loadCatalog(stripe);
+    // Nur Produkte zulassen, die aktuell in Stripe aktiv sind; dazu geplante Urlaube (Urlaubsmodus)
+    const [catalog, vacations] = await Promise.all([loadCatalog(stripe), loadUrlaub(stripe)]);
 
     const checked = checkCart(items, catalog);
     if (checked.error) return errorResponse(checked.error.status, checked.error.message, checked.error.index);
@@ -84,24 +85,25 @@ export const handler = async (event) => {
 
     // Lieferzeit laut AGB § 5: vorrätig 5 Werktage, sonst 14 Tage.
     // Mit Vorbestellungen geht die ganze Bestellung gemeinsam ab dem spätesten Vorbestell-Datum raus.
+    // Urlaubstage (Urlaubsmodus) werden übersprungen, ein Vorbestell-Datum im Urlaub rückt nach hinten.
     const allInStock = products.every((product) => product.inStock);
-    const preorderDate = products
+    const latestPreorder = products
       .map((product) => product.preorderDate)
       .filter(Boolean)
       .sort()
       .pop();
-    let deliveryEstimate;
-    if (preorderDate) {
-      const daysUntil = Math.max(1, Math.ceil((Date.parse(preorderDate) - Date.now()) / 86400000));
-      deliveryEstimate = {
-        minimum: { unit: "day", value: daysUntil },
-        maximum: { unit: "day", value: daysUntil + 5 },
-      };
-    } else {
-      deliveryEstimate = allInStock
-        ? { minimum: { unit: "business_day", value: 1 }, maximum: { unit: "business_day", value: 5 } }
-        : { minimum: { unit: "day", value: 1 }, maximum: { unit: "day", value: 14 } };
-    }
+    const preorderDate = latestPreorder ? nextShipDay(latestPreorder, vacations) : null;
+    const deliveryEstimate = estimateWithVacation({ allInStock, preorderDate }, vacations);
+    const vacation = vacationInfo(vacations);
+    const vacationNote = vacation && (vacation.aktiv || vacation.versandBis.lager || vacation.versandBis.gefertigt)
+      ? vacation.aktiv
+        ? `Wir sind bis zum ${formatDate(vacation.bis)} im Urlaub und verschicken deine Bestellung ab dem ${formatDate(vacation.versandAb)}.`
+        : `Vom ${formatDate(vacation.von)} bis ${formatDate(vacation.bis)} sind wir im Urlaub und verschicken in dieser Zeit nichts.`
+      : "";
+    const preorderNote = preorderDate
+      ? `Deine Bestellung enthält Vorbestellungen und wird gesammelt ab dem ${formatDate(preorderDate)} verschickt.`
+      : "";
+    const shippingMessage = [preorderNote, vacationNote].filter(Boolean).join(" ");
 
     const shipping_options = [
       {
@@ -141,11 +143,7 @@ export const handler = async (event) => {
         ...(donation > 0 && { spende_cent: String(donation) }),
       },
       custom_text: {
-        ...(preorderDate && {
-          shipping_address: {
-            message: `Deine Bestellung enthält Vorbestellungen und wird gesammelt ab dem ${formatDate(preorderDate)} verschickt.`,
-          },
-        }),
+        ...(shippingMessage && { shipping_address: { message: shippingMessage } }),
         submit: {
           message: "Es gelten die AGB von handheldt (handheldt.de/agb.html). Infos zum Widerrufsrecht: handheldt.de/widerruf.html",
         },

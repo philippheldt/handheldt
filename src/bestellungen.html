@@ -150,7 +150,7 @@ button.stat[aria-expanded="true"] .chart-icon { color: var(--primary-color); }
 .chart-tip .prev { opacity: 0.75; }
 
 /* EÜR: kleiner Link mit Tabellen-Icon direkt unter den Kacheln */
-.overview-links { display: flex; justify-content: flex-end; margin-top: var(--gap-1); }
+.overview-links { display: flex; justify-content: flex-end; gap: 12px; margin-top: var(--gap-1); }
 .icon-link { display: inline-flex; align-items: center; gap: 6px; padding: 6px 4px; border: 0; background: none; color: var(--muted); font-size: 0.85rem; font-weight: 500; cursor: pointer; }
 .icon-link svg { width: 17px; height: 17px; }
 .icon-link:hover, .icon-link[aria-expanded="true"] { color: var(--primary-color); }
@@ -158,6 +158,15 @@ button.stat[aria-expanded="true"] .chart-icon { color: var(--primary-color); }
 .export h2 { font-size: 1.05rem; }
 .export p { margin: 0; }
 .export .stack-1 > * + * { margin-top: var(--gap-1); }
+/* Urlaubsmodus */
+.icon-link.on { color: var(--primary-color); font-weight: 700; }
+.vacation-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap-1); }
+.vacation-list li { display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 16px; border-radius: var(--standard-radius); background: var(--secondary-color); }
+.vacation-list li > div { flex: 1; min-width: 0; }
+.vacation-list .small { overflow-wrap: anywhere; }
+.vacation-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-1); }
+.vacation-grid label { display: block; margin-bottom: 4px; font-size: 0.875rem; font-weight: 600; }
+.vacation-grid .wide { grid-column: 1 / -1; }
 
 /* Eingabefelder und Buttons: volle Breite, gleiche Höhe */
 .field, .btn { display: block; width: 100%; min-height: 48px; border-radius: var(--standard-radius); font: inherit; }
@@ -294,6 +303,10 @@ select.field { appearance: auto; }
           <div class="visually-hidden"><table id="chart-table"></table></div>
         </section>
         <div class="overview-links">
+          <button class="icon-link" id="vacation-toggle" type="button" aria-expanded="false" aria-controls="vacation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M3.5 11a8.5 8 0 0 1 17 0z"/><path d="M7 21h10"/></svg>
+            <span id="vacation-toggle-text">Urlaub</span>
+          </button>
           <button class="icon-link" id="export-toggle" type="button" aria-expanded="false" aria-controls="export">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/></svg>
             EÜR-Export
@@ -309,6 +322,31 @@ select.field { appearance: auto; }
             <button class="btn" id="export-download" type="submit">Excel herunterladen</button>
           </div>
           <p class="small" id="export-status" role="status" hidden></p>
+        </form>
+        <form class="white-frame export" id="vacation" hidden>
+          <div class="stack-1">
+            <h2>Urlaub planen</h2>
+            <p class="small muted">Im Urlaub wird nichts verschickt. Die Website zeigt vorher ein Banner, Lieferzeiten an Produktseite,
+              Warenkorb und Kasse verschieben sich automatisch. Änderungen sind nach ca. 3 Minuten im Shop sichtbar.</p>
+          </div>
+          <ul class="vacation-list" id="vacation-list"></ul>
+          <div class="vacation-grid">
+            <div><label for="vacation-from">Erster Urlaubstag</label><input class="field" id="vacation-from" type="date" required></div>
+            <div><label for="vacation-to">Letzter Urlaubstag</label><input class="field" id="vacation-to" type="date" required></div>
+            <div class="wide"><label for="vacation-lead">Banner zeigen ab</label>
+              <select class="field" id="vacation-lead">
+                <option value="0">erstem Urlaubstag</option>
+                <option value="3">3 Tage vorher</option>
+                <option value="7">1 Woche vorher</option>
+                <option value="14" selected>2 Wochen vorher</option>
+                <option value="21">3 Wochen vorher</option>
+                <option value="28">4 Wochen vorher</option>
+              </select></div>
+            <div class="wide"><label for="vacation-text">Eigener Banner-Text (optional)</label>
+              <input class="field" id="vacation-text" type="text" maxlength="90" placeholder="Standard: Urlaub vom … bis … – in dieser Zeit kein Versand"></div>
+          </div>
+          <button class="btn" id="vacation-save" type="submit">Urlaub speichern</button>
+          <p class="small" id="vacation-status" role="status" hidden></p>
         </form>
       </div>
       <div class="orders" id="orders"></div>
@@ -382,6 +420,7 @@ select.field { appearance: auto; }
   try { pw = localStorage.getItem(KEY) || ""; } catch (e) {}
   let orders = [];
   let mailEnabled = false;
+  let vacations = [];
   let view = "offen";
   const SORT_KEY = "handheldt_bestellungen_sortierung";
   let sort = "versand";
@@ -427,6 +466,8 @@ select.field { appearance: auto; }
       const data = await api("GET");
       orders = data.bestellungen;
       mailEnabled = Boolean(data.mailAktiv);
+      vacations = data.urlaub || [];
+      renderVacations();
       $("login").hidden = true;
       $("app").hidden = false;
       $("tabbar").hidden = false;
@@ -1086,6 +1127,89 @@ select.field { appearance: auto; }
       $("export-download").disabled = false;
     }
   });
+  // ---------- Urlaubsmodus (netlify/lib/urlaub.js) ----------
+  const kurz = (iso) => isoDatum(iso);
+  function renderVacations() {
+    const running = vacations.find((v) => v.von <= todayIso && v.bis >= todayIso);
+    $("vacation-toggle-text").textContent = running ? `Im Urlaub bis ${kurz(running.bis)}`
+      : vacations.length ? `Urlaub ab ${kurz(vacations[0].von)}` : "Urlaub";
+    $("vacation-toggle").classList.toggle("on", vacations.length > 0);
+    $("vacation-list").innerHTML = vacations.length
+      ? vacations.map((v, i) => `
+        <li>
+          <div>
+            <strong>${esc(kurz(v.von))} – ${esc(kurz(v.bis))}</strong>${v.von <= todayIso ? ` <span class="pill due-soon">läuft</span>` : ""}
+            <div class="small muted">Banner ${v.vorlauf ? `${v.vorlauf} Tage vorher` : "ab dem ersten Tag"}${v.text ? ` · „${esc(v.text)}“` : ""}</div>
+          </div>
+          <button class="icon-button" type="button" data-vacation-remove="${i}" aria-label="Urlaub ${esc(kurz(v.von))} bis ${esc(kurz(v.bis))} löschen" title="Löschen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>
+          </button>
+        </li>`).join("")
+      : `<li class="small muted">Kein Urlaub geplant.</li>`;
+  }
+  async function saveVacations(list, message) {
+    const status = $("vacation-status");
+    $("vacation-save").disabled = true;
+    status.hidden = false;
+    status.className = "small";
+    status.textContent = "Wird gespeichert …";
+    try {
+      const data = await api("POST", { aktion: "urlaub", urlaub: list });
+      vacations = data.urlaub;
+      renderVacations();
+      status.hidden = true;
+      toast(message);
+      return true;
+    } catch (err) {
+      status.className = "small error";
+      status.textContent = "Speichern fehlgeschlagen: " + err.message;
+      return false;
+    } finally {
+      $("vacation-save").disabled = false;
+    }
+  }
+  $("vacation-toggle").addEventListener("click", () => {
+    const open = $("vacation").hidden;
+    $("vacation").hidden = !open;
+    $("vacation-toggle").setAttribute("aria-expanded", String(open));
+  });
+  $("vacation-from").addEventListener("change", () => {
+    $("vacation-to").min = $("vacation-from").value;
+    if ($("vacation-to").value && $("vacation-to").value < $("vacation-from").value) $("vacation-to").value = $("vacation-from").value;
+  });
+  $("vacation-from").min = todayIso;
+  $("vacation").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const von = $("vacation-from").value;
+    const bis = $("vacation-to").value;
+    if (!von || !bis || bis < von) {
+      $("vacation-status").hidden = false;
+      $("vacation-status").className = "small error";
+      $("vacation-status").textContent = "Der letzte Urlaubstag muss nach dem ersten liegen.";
+      return;
+    }
+    if (bis < todayIso) {
+      $("vacation-status").hidden = false;
+      $("vacation-status").className = "small error";
+      $("vacation-status").textContent = "Dieser Urlaub liegt schon in der Vergangenheit.";
+      return;
+    }
+    const entry = { von, bis, vorlauf: Number($("vacation-lead").value), text: $("vacation-text").value.trim() };
+    if (await saveVacations([...vacations, entry], "Urlaub gespeichert")) {
+      $("vacation-from").value = "";
+      $("vacation-to").value = "";
+      $("vacation-text").value = "";
+    }
+  });
+  $("vacation-list").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-vacation-remove]");
+    if (!button) return;
+    const index = Number(button.dataset.vacationRemove);
+    const v = vacations[index];
+    if (!confirm(`Urlaub ${kurz(v.von)} – ${kurz(v.bis)} löschen?`)) return;
+    saveVacations(vacations.filter((_, i) => i !== index), "Urlaub gelöscht");
+  });
+
   $("logout").addEventListener("click", () => {
     pw = "";
     try { localStorage.removeItem(KEY); } catch (e) {}

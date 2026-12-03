@@ -1,7 +1,8 @@
 // netlify/functions/orders.js
 // Interne Bestellübersicht (handheldt.de/bestellungen.html).
 // GET  -> alle bezahlten Shop-Bestellungen und separat abgerechneten Rechnungen aus Stripe
-// POST -> Bestellung als verschickt / nicht verschickt markieren, interne Notiz speichern
+// POST -> Bestellung als verschickt / nicht verschickt markieren, interne Notiz speichern,
+//         mit { aktion: "urlaub", urlaub: [...] } geplante Urlaube speichern (Urlaubsmodus, netlify/lib/urlaub.js)
 // Zugriff nur mit dem Passwort aus der Netlify-Variable BESTELLUNGEN_PASSWORT (Header x-passwort).
 // Der Versandstatus steht in Stripe: bei Shop-Bestellungen am Zahlungsvorgang (PaymentIntent),
 // bei Rechnungen an der Rechnung, jeweils in den Metadaten "versendet" und "notiz".
@@ -12,6 +13,7 @@ import { loadEur } from "../lib/eur.js";
 import { buildEurWorkbook } from "../lib/eur-xlsx.js";
 import { buildMail, mailAktiv, sendMail } from "../lib/versandmail.js";
 import { versandVorschlag } from "../lib/versand.js";
+import { loadUrlaub, saveUrlaub } from "../lib/urlaub.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -383,20 +385,22 @@ export const handler = async (event) => {
       };
     }
     if (event.httpMethod === "GET") {
-      const [shop, rechnungen, produkte] = await Promise.all([
+      const [shop, rechnungen, produkte, urlaub] = await Promise.all([
         loadSessionOrders(),
         loadInvoiceOrders(),
         // Shop-Produkte für Gewicht/Dicke (Metadaten gewicht, dicke) beim Versandvorschlag
         stripe.products.list({ active: true, limit: 100 }).autoPagingToArray({ limit: 1000 }),
+        loadUrlaub(stripe),
       ]);
       const products = new Map(produkte.map((p) => [p.id, p]));
       const bestellungen = [...shop, ...rechnungen]
         .map((o) => ({ ...o, versandvorschlag: o.versendet ? null : versandVorschlag(o, products) }))
         .sort((a, b) => b.datum - a.datum);
-      return json(200, { bestellungen, stand: Math.floor(Date.now() / 1000), mailAktiv: mailAktiv() });
+      return json(200, { bestellungen, urlaub, stand: Math.floor(Date.now() / 1000), mailAktiv: mailAktiv() });
     }
     if (event.httpMethod === "POST") {
       const body = JSON.parse(event.body || "{}");
+      if (body.aktion === "urlaub") return json(200, { urlaub: await saveUrlaub(stripe, body.urlaub) });
       return json(200, await updateOrder(body));
     }
     return json(405, { error: "Methode nicht erlaubt." });

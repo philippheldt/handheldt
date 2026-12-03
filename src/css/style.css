@@ -606,6 +606,13 @@ header {
   padding: 10px 0;
 }
 
+/* Urlaubsmodus (js/urlaub.js): Banner in der Akzentfarbe */
+.sticky-banner--urlaub {
+  background-color: var(--accent-color);
+  color: var(--primary-color);
+  font-weight: 600;
+}
+
 .image-hover {
   transition: all 0.3s;
 }

@@ -100,6 +100,7 @@
             // Bild der gewählten Farbe/Variante behalten, sonst Titelbild aus Stripe
             image: item.image || product.images[0] || "",
             freeShipping: product.freeShipping,
+            inStock: product.inStock,
             preorderDate: product.preorderDate,
             preorderExact: product.preorderExact,
             // Bestand der gewählten Ausführung (null = unbegrenzt); Menge höchstens so groß wie verfügbar
@@ -238,6 +239,7 @@
       quantity: 1,
       image: product.images[0] || "",
       freeShipping: product.freeShipping,
+      inStock: product.inStock,
       preorderDate: product.preorderDate,
       available,
     });
@@ -334,7 +336,8 @@
           <div class="cart-summary-total"><dt>Gesamt</dt><dd>${formatPrice(subtotal + shipping + (roundUp ? donation : 0))}</dd></div>
         </dl>
         ${subtotal >= MIN_ORDER ? renderRoundUp(subtotal + shipping, donation, roundUp) : ""}
-        ${preorderDate ? `<p class="cart-preorder-note">Deine Bestellung enthält Vorbestellungen und wird gesammelt ab dem <b>${formatDate(preorderDate)}</b> verschickt.</p>` : ""}
+        ${preorderDate ? `<p class="cart-preorder-note">Deine Bestellung enthält Vorbestellungen und wird gesammelt ab dem <b>${formatDate(shiftForVacation(preorderDate))}</b> verschickt.</p>` : ""}
+        ${renderVacationNote(cart, preorderDate)}
         ${
           isDrawer
             ? ""
@@ -410,6 +413,34 @@
       button.disabled = false;
       button.textContent = "Zahlungspflichtig bestellen";
     }
+  }
+
+  // ---------- Urlaubsmodus (js/urlaub.js) ----------
+
+  let vacation = null;
+  function shiftForVacation(isoDate) {
+    return vacation && window.handheldtUrlaub ? window.handheldtUrlaub.nextShipDay(isoDate, vacation.zeiten || []) : isoDate;
+  }
+
+  // Hinweis im Warenkorb, wenn der Urlaub die Lieferzeit dieser Bestellung verschiebt
+  function renderVacationNote(cart, preorderDate) {
+    const info = vacation?.urlaub;
+    if (!info || preorderDate) return "";
+    const allInStock = cart.every((item) => item.inStock !== false);
+    const latest = allInStock ? info.versandBis?.lager : info.versandBis?.gefertigt;
+    if (!info.aktiv && !latest) return "";
+    const range = `${formatDate(info.von)} bis ${formatDate(info.bis)}`;
+    const text = info.aktiv
+      ? `Wir sind bis zum <b>${formatDate(info.bis)}</b> im Urlaub und verschicken deine Bestellung ab dem <b>${formatDate(info.versandAb)}</b>.`
+      : `Vom ${range} sind wir im Urlaub. Deine Bestellung verschicken wir spätestens am <b>${formatDate(latest)}</b>.`;
+    return `<p class="cart-preorder-note">${text}</p>`;
+  }
+
+  if (window.handheldtUrlaub) {
+    window.handheldtUrlaub.ready.then((data) => {
+      vacation = data;
+      if (data.urlaub) renderAll();
+    });
   }
 
   function renderAll() {

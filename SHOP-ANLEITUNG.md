@@ -305,6 +305,25 @@ Auszahlungen aufs Bankkonto sind Umbuchungen und erscheinen nicht. Bar-Einnahmen
 fehlen. Falls `STRIPE_SECRET_KEY` ein eingeschränkter Schlüssel ist, braucht er Leserechte für
 Balance transactions, Checkout Sessions und Invoices.
 
+### Urlaub planen (Urlaubsmodus)
+
+In der Bestellübersicht unter den Kacheln auf **Urlaub** tippen, ersten und letzten Urlaubstag
+wählen und speichern. Es lassen sich mehrere Urlaube im Voraus planen (bis zu 5); vergangene
+verschwinden von selbst. Dann passiert automatisch:
+
+- **Banner:** Ab dem gewählten Vorlauf (Standard: 2 Wochen vorher) ersetzt ein Urlaubshinweis das
+  Versand-Banner oben auf der Website, z. B. „Urlaub vom 20.12. bis 06.01. – in dieser Zeit kein
+  Versand“, im Urlaub „Wir sind im Urlaub – Versand wieder ab 07.01.“. Optional mit eigenem Text.
+- **Produktseite und Warenkorb:** Verschiebt der Urlaub die Lieferzeit, steht dort das späteste
+  Versanddatum („Auf Lager – wegen Urlaub Versand bis spätestens 09.01.2027“).
+- **Kasse:** Die Lieferzusage bei Stripe überspringt die Urlaubstage, darüber steht ein Hinweis.
+  Dadurch stimmt auch die Versandfrist in der Bestellübersicht.
+- **Vorbestellungen**, deren Versanddatum in den Urlaub fällt, gehen ab dem ersten Tag danach raus.
+- **Abholen und bar bezahlen:** Die Rechnung erwähnt den Urlaub.
+
+Änderungen sind nach ca. 3 Minuten auf der Website sichtbar. Gespeichert wird in Stripe an dem
+inaktiven Produkt „handheldt Einstellungen (nicht löschen)“ – bitte nicht löschen oder aktivieren.
+
 ## Gutscheincodes
 
 An der Kasse gibt es das Feld **„Gutscheincode hinzufügen“**. Codes legt ihr in Stripe an:
