@@ -94,12 +94,6 @@ button:disabled { opacity: 0.5; cursor: progress; }
 .tabbar button svg { width: 24px; height: 24px; }
 .tabbar button[aria-pressed="true"] { background: var(--primary-color); color: var(--secondary-color); }
 .tabbar .count { font-variant-numeric: tabular-nums; opacity: 0.7; margin-left: 3px; }
-/* Sehr schmale Handys (z. B. iPhone SE): vier Tabs plus Sortierknopf enger setzen */
-@media (max-width: 370px) {
-  .tabbar button[type] { min-width: 0; padding: 7px 6px 6px; font-size: 0.66rem; }
-  .tabbar [data-count="versendet"] { display: none; }
-  .dock .sort-toggle { width: 52px; height: 52px; }
-}
 /* Runder Knopf neben der Leiste: wechselt die Sortierung */
 .sort-toggle { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%; color: var(--primary-color); cursor: pointer; transition: transform 0.15s; }
 .sort-toggle:active { transform: scale(0.94); }
@@ -295,6 +289,22 @@ select.field { appearance: auto; }
 .ship-hint svg { width: 20px; height: 20px; flex: none; margin-top: 1px; color: var(--muted); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .toast { position: fixed; z-index: 40; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--primary-color); color: var(--secondary-color); padding: 0.6rem 1.1rem; border-radius: var(--standard-radius); font-weight: 500; box-shadow: 0 10px 40px rgba(12, 11, 33, 0.25); }
+/* Handy: Tab-Leiste über die volle Breite, Sortierknopf rechts darüber */
+@media (max-width: 560px) {
+  .dock { left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); transform: none; width: auto; max-width: none; flex-direction: column-reverse; align-items: flex-end; gap: 10px; }
+  .dock .tabbar { width: 100%; }
+  .tabbar button { flex: 1 1 auto; min-width: 0; padding: 7px 4px 6px; white-space: nowrap; }
+  .tabbar .count { margin-left: 2px; }
+  .dock .sort-toggle { width: 52px; height: 52px; }
+  /* Platz für den Sortierknopf über der Leiste */
+  .content-wrapper { padding-bottom: calc(180px + env(safe-area-inset-bottom, 0px)); }
+  .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+}
+/* Sehr schmale Handys (z. B. iPhone SE): Zahl bei „Verschickt“ weglassen */
+@media (max-width: 370px) {
+  .tabbar button { font-size: 0.66rem; }
+  .tabbar [data-count="versendet"] { display: none; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
