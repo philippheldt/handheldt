@@ -276,7 +276,10 @@ Passwortgeschützte Seite fürs Team mit allen Bestellungen direkt aus Stripe:
 - Ansichten **Offen**, **Verschickt**, **Alle** und **Spenden**, dazu eine Suche (Name, Produkt,
   Größe, Farbe, Nummer).
 - Jede Bestellung mit Lieferadresse (Kopier-Button), Positionen mit Größe/Farbe/Variante,
-  Vorbestellungsdatum, Versandart (Abholungen sind markiert, Button „Als abgeholt markieren“) und Spende.
+  Vorbestellungsdatum, Versandart (Abholungen sind markiert) und Spende.
+  Abholungen laufen in zwei Schritten: **Abholbereit melden** (optional mit Mail „liegt zur Abholung
+  bereit“, danach steht „Abholbereit seit …“ an der Bestellung) und, wenn die Ware abgeholt ist,
+  **Als abgeholt markieren** (ohne Mail). Bei Barzahlung ersetzt „Abgeholt & bar bezahlt“ den zweiten Schritt.
 - **Als verschickt markieren** und die **interne Notiz** (z. B. Sendungsnummer) werden in Stripe
   gespeichert (Metadaten `versendet` und `notiz` am Zahlungsvorgang bzw. an der Rechnung) und sind
   damit für alle im Team gleich.
@@ -397,8 +400,8 @@ Beim Tippen auf **Als verschickt markieren** öffnet sich ein kleines Fenster:
   DHL-Sendungsverfolgung angezeigt
 - **Versandbestätigung senden**: schickt der Kundschaft eine Mail „Deine handheldt-Bestellung ist
   unterwegs“ mit den bestellten Produkten und, falls eingetragen, dem Link zur Sendungsverfolgung.
-  Bei Abholungen heißt die Mail „… liegt zur Abholung bereit“ und bittet, per Antwort einen Termin
-  auszumachen
+  Bei Abholungen kommt die Mail „… liegt zur Abholung bereit“ schon beim Schritt **Abholbereit
+  melden** und bittet, per Antwort einen Termin auszumachen
 
 An der Bestellung steht danach „Mail gesendet“. Klappt der Versand nicht, wird die Bestellung trotzdem
 als verschickt gespeichert und die Meldung nennt den Grund.

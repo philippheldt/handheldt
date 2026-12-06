@@ -664,6 +664,7 @@ select.field { appearance: auto; }
         duePill(o),
         o.abholung && `<span class="pill pickup">Abholung${o.barzahlung ? " · Barzahlung" : ""}</span>`,
         o.versendet && `<span class="pill ok">${o.abholung ? "Abgeholt" : "Verschickt"} am ${esc(isoDatum(o.versendet))}</span>`,
+        o.abholung && o.abholbereit && !o.versendet && `<span class="pill ok">Abholbereit seit ${esc(isoDatum(o.abholbereit))}</span>`,
         o.versandmail && `<span class="pill ok">Mail gesendet</span>`,
         o.vorbestellung && `<span class="pill">Vorbestellung, Versand ab ${esc(isoDatum(o.vorbestellung))}</span>`,
         o.art === "rechnung" && `<span class="pill plain">Rechnung ${esc(o.nummer)}</span>`,
@@ -685,6 +686,10 @@ select.field { appearance: auto; }
       ].filter(Boolean).join(" · ");
       const contact = [o.email, o.telefon].filter(Boolean).map(esc).join(" · ");
       const shipLabel = o.abholung ? (o.versendet ? "Doch nicht abgeholt" : "Als abgeholt markieren") : (o.versendet ? "Doch nicht verschickt" : "Als verschickt markieren");
+      // Abholung in zwei Schritten: erst „Abholbereit melden“ (mit Mail), dann „Als abgeholt markieren“
+      const readyButton = o.abholung && !o.versendet && !o.abholbereit ? `<button class="btn" type="button" data-ready>Abholbereit melden</button>` : "";
+      const unreadyButton = o.abholung && !o.versendet && o.abholbereit ? `<button class="btn secondary" type="button" data-unready>Doch nicht abholbereit</button>` : "";
+      const shipButton = `<button class="btn${o.versendet || readyButton ? " secondary" : ""}" type="button" data-ship>${shipLabel}</button>`;
       return `
       <article class="white-frame order${o.versendet ? " done" : ""}${dueState(o) ? " due-" + dueState(o) : ""}" data-id="${esc(o.id)}">
         <header class="o-head">
@@ -706,9 +711,9 @@ select.field { appearance: auto; }
         </div>
         <div class="o-actions">
           ${o.barzahlung && !o.bezahlt
-            ? `<button class="btn" type="button" data-cash="bar_bezahlt">Abgeholt &amp; bar bezahlt</button>
+            ? `${readyButton}<button class="btn${readyButton ? " secondary" : ""}" type="button" data-cash="bar_bezahlt">Abgeholt &amp; bar bezahlt</button>
           <button class="btn secondary" type="button" data-cash="stornieren">Stornieren</button>`
-            : `<button class="btn${o.versendet ? " secondary" : ""}" type="button" data-ship>${shipLabel}</button>`}
+            : `${readyButton}${shipButton}${unreadyButton}`}
           ${o.sendungsnummer ? `<a class="tracking" href="https://www.dhl.de/de/privatkunden/pakete-empfangen/verfolgen.html?piececode=${encodeURIComponent(o.sendungsnummer)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h11v10H2z"/><path d="M13 9h4l4 4v3h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Sendung ${esc(o.sendungsnummer)}</a>` : ""}
           <textarea class="field" rows="1" data-note placeholder="Notiz, z. B. Sendungsnr." aria-label="Interne Notiz">${esc(o.notiz)}</textarea>
           <a class="stripe-link" href="${esc(o.stripeUrl)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>In Stripe öffnen</a>
@@ -971,10 +976,11 @@ select.field { appearance: auto; }
 
   // ---------- Fenster: Sendungsnummer + Versandbestätigung ----------
   let shipOrder = null;
+  // Nur für Versand („Als verschickt markieren“) und Abholung („Abholbereit melden“)
   function openShipSheet(order) {
     shipOrder = order;
     const pickup = order.abholung;
-    $("ship-title").textContent = pickup ? "Als abgeholt markieren" : "Als verschickt markieren";
+    $("ship-title").textContent = pickup ? "Abholbereit melden" : "Als verschickt markieren";
     $("ship-sub").textContent = order.kunde || "";
     $("ship-tracking-wrap").hidden = pickup;
     $("ship-tracking").value = order.sendungsnummer || "";
@@ -1003,15 +1009,14 @@ select.field { appearance: auto; }
     const order = shipOrder;
     if (!order) return;
     const mail = !$("ship-mail-wrap").hidden && $("ship-mail").checked;
-    const patch = { versendet: true, mail };
-    if (!order.abholung) patch.sendungsnummer = $("ship-tracking").value.trim();
+    const patch = order.abholung ? { abholbereit: true, mail } : { versendet: true, mail, sendungsnummer: $("ship-tracking").value.trim() };
     $("ship-save").disabled = true;
     try {
       const result = await api("POST", { art: order.art, id: order.id, ...patch });
       Object.assign(order, result);
       closeShipSheet();
       render();
-      const done = order.abholung ? "Als abgeholt gespeichert" : "Als verschickt gespeichert";
+      const done = order.abholung ? "Als abholbereit gespeichert" : "Als verschickt gespeichert";
       toast(result.mailFehler ? `${done}, aber Mail nicht gesendet: ${result.mailFehler}` : mail ? `${done}, Mail gesendet` : done);
     } catch (err) {
       $("ship-save").disabled = false;
@@ -1024,8 +1029,9 @@ select.field { appearance: auto; }
     try {
       const result = await api("POST", { art: order.art, id: order.id, ...patch });
       Object.assign(order, result);
-      toast(patch.versendet !== undefined ? (result.versendet ? (order.abholung ? "Als abgeholt gespeichert" : "Als verschickt gespeichert") : "Wieder als offen gespeichert") : "Notiz gespeichert");
-      if (patch.versendet !== undefined) render();
+      toast(patch.versendet !== undefined ? (result.versendet ? (order.abholung ? "Als abgeholt gespeichert" : "Als verschickt gespeichert") : "Wieder als offen gespeichert")
+        : patch.abholbereit !== undefined ? "Nicht mehr abholbereit" : "Notiz gespeichert");
+      if (patch.versendet !== undefined || patch.abholbereit !== undefined) render();
     } catch (err) {
       toast("Nicht gespeichert: " + err.message);
       if (button) button.disabled = false;
@@ -1039,8 +1045,13 @@ select.field { appearance: auto; }
     const ship = event.target.closest("[data-ship]");
     if (ship) {
       if (order.versendet) save(order, { versendet: false }, ship);
+      // Abholung: abgeholt ohne Mail (die Mail kam schon mit „Abholbereit melden“)
+      else if (order.abholung) save(order, { versendet: true }, ship);
       else openShipSheet(order);
     }
+    if (event.target.closest("[data-ready]")) openShipSheet(order);
+    const unready = event.target.closest("[data-unready]");
+    if (unready) save(order, { abholbereit: false }, unready);
     const cash = event.target.closest("[data-cash]");
     if (cash) cashAction(order, cash.dataset.cash, cash);
     if (event.target.closest("[data-copy]")) {
