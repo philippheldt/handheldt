@@ -2,6 +2,7 @@
 // Interne Bestellübersicht (handheldt.de/bestellungen.html).
 // GET  -> alle bezahlten Shop-Bestellungen und separat abgerechneten Rechnungen aus Stripe
 // POST -> Bestellung als verschickt / nicht verschickt markieren, interne Notiz speichern,
+//         Abholung: erst { abholbereit: true, mail } (Mail „liegt zur Abholung bereit“), dann { versendet: true } = abgeholt,
 //         mit { aktion: "urlaub", urlaub: [...] } geplante Urlaube speichern (Urlaubsmodus, netlify/lib/urlaub.js)
 // GET ?bestand=1 -> Bestandsliste aller Shop-Produkte; POST { aktion: "bestand", produktId, bestand, vorher }
 //         speichert das Metadatum "bestand" (Schreibweise wie in SHOP-ANLEITUNG.md, leer = unbegrenzt)
@@ -160,6 +161,7 @@ async function loadSessionOrders() {
           // Versandstatus am Zahlungsvorgang; kostenlose Bestellungen (z. B. 100-%-Gutschein) haben
           // keinen, dort steht er an der Checkout-Session selbst
           versendet: (pi || session).metadata?.versendet || "",
+          abholbereit: (pi || session).metadata?.abholbereit || "",
           notiz: (pi || session).metadata?.notiz || "",
           sendungsnummer: (pi || session).metadata?.sendungsnummer || "",
           versandmail: (pi || session).metadata?.versandmail || "",
@@ -248,6 +250,7 @@ async function loadInvoiceOrders() {
           };
         }),
         versendet: inv.metadata?.versendet || "",
+        abholbereit: inv.metadata?.abholbereit || "",
         sendungsnummer: inv.metadata?.sendungsnummer || "",
         versandmail: inv.metadata?.versandmail || "",
         notiz: inv.metadata?.notiz || "",
@@ -547,25 +550,29 @@ function mailPositions(items) {
 const today = () => new Date().toISOString().slice(0, 10);
 const result = (meta) => ({
   versendet: meta.versendet || "",
+  abholbereit: meta.abholbereit || "",
   notiz: meta.notiz || "",
   sendungsnummer: meta.sendungsnummer || "",
   versandmail: meta.versandmail || "",
 });
 
-async function updateOrder({ art, id, versendet, notiz, sendungsnummer, mail, aktion }) {
+async function updateOrder({ art, id, versendet, abholbereit, notiz, sendungsnummer, mail, aktion }) {
   if (["bar_bezahlt", "bezahlt", "stornieren"].includes(aktion)) return cashAction(id, aktion);
 
   const metadata = {};
   if (versendet !== undefined) metadata.versendet = versendet ? today() : "";
+  if (abholbereit !== undefined) metadata.abholbereit = abholbereit ? today() : "";
   if (notiz !== undefined) metadata.notiz = String(notiz).slice(0, 480);
   if (sendungsnummer !== undefined) metadata.sendungsnummer = String(sendungsnummer).replace(/\s+/g, "").slice(0, 60);
-  const wantsMail = Boolean(versendet && mail);
+  // Mail nur beim passenden Schritt: Versand -> „ist unterwegs“, Abholung -> „liegt zur Abholung bereit“
+  // (beim Abholen selbst geht keine Mail mehr raus)
+  const wantsMailFor = (pickup) => Boolean(mail && (pickup ? abholbereit : versendet));
 
   if (art === "rechnung") {
     if (!/^in_[A-Za-z0-9]+$/.test(id)) throw new Error("Ungültige Rechnung.");
     let inv = await stripe.invoices.update(id, { metadata });
     let mailFehler = "";
-    if (wantsMail) {
+    if (wantsMailFor(inv.metadata?.abholung === "ja")) {
       try {
         if (!mailAktiv()) throw new Error("In Netlify ist noch kein BREVO_API_KEY eingetragen.");
         if (!inv.customer_email) throw new Error("Zu dieser Rechnung ist keine E-Mail-Adresse hinterlegt.");
@@ -593,7 +600,8 @@ async function updateOrder({ art, id, versendet, notiz, sendungsnummer, mail, ak
     piId ? stripe.paymentIntents.update(piId, { metadata: data }) : stripe.checkout.sessions.update(id, { metadata: data });
   let pi = await store(metadata);
   let mailFehler = "";
-  if (wantsMail) {
+  const rateName = typeof session.shipping_cost?.shipping_rate === "object" ? session.shipping_cost.shipping_rate.display_name : "";
+  if (wantsMailFor(/abholung/i.test(rateName || ""))) {
     try {
       if (!mailAktiv()) throw new Error("In Netlify ist noch kein BREVO_API_KEY eingetragen.");
       const email = session.customer_details?.email;
