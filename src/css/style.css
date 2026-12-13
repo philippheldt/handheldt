@@ -642,6 +642,10 @@ header {
   margin-bottom: 0px;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 form {
   display: flex;
   flex-direction: column;
