@@ -652,7 +652,9 @@ body.cart-open {
   border: 1px solid #c9c7c1;
   border-radius: var(--standard-radius);
   background: #fff;
-  font: inherit;
+  font-family: inherit;
+  /* 16px: darunter zoomt iOS beim Antippen automatisch hinein */
+  font-size: 16px;
   font-weight: 400;
 }
 
