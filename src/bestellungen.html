@@ -217,7 +217,6 @@ select.field { appearance: auto; }
   .o-address { grid-column: 1; grid-row: 2; align-self: start; }
   .o-items { grid-column: 2; grid-row: 1 / span 2; }
   .o-actions { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; align-items: start; }
-  .o-actions .stripe-link { grid-column: 1 / -1; }
 }
 /* Tags: neutral, die Bedeutung steckt im kleinen Punkt */
 .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 500; padding: 0.1rem 0.55rem; border-radius: var(--standard-radius); background: var(--secondary-color); color: #4a4a55; }
@@ -271,6 +270,48 @@ select.field { appearance: auto; }
 .stock-unlimited > summary { cursor: pointer; padding: 12px 4px; color: var(--muted); font-weight: 600; }
 .stock-unlimited .stock-list { margin-top: var(--gap-1); }
 
+/* Umschalter Offen / Verschickt über der Liste */
+.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 4px; margin-bottom: var(--gap-2); border-radius: 2rem; background: var(--line); }
+.segmented button { min-height: 40px; border: 0; border-radius: 2rem; background: transparent; color: var(--muted); font-weight: 600; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.segmented button[aria-pressed="true"] { background: var(--frame); color: var(--primary-color); box-shadow: 0 1px 4px rgba(12, 11, 33, 0.1); }
+.segmented .count { font-variant-numeric: tabular-nums; opacity: 0.7; margin-left: 4px; }
+.list-mode { display: flex; align-items: center; gap: 6px; margin: calc(-1 * var(--gap-1)) 0 var(--gap-2); font-size: 0.85rem; color: var(--muted); }
+.list-mode svg { width: 16px; height: 16px; }
+
+/* ---------- Rechnung von Hand ---------- */
+.invoice { display: grid; gap: var(--gap-4); }
+.invoice section { display: grid; gap: var(--gap-2); }
+.invoice h2 { font-size: 1.15rem; }
+.form-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--gap-1) var(--gap-1); }
+.form-grid > * { grid-column: 1 / -1; }
+.form-grid .w2 { grid-column: span 2; }
+.form-grid .w4 { grid-column: span 4; }
+.form-grid .w3 { grid-column: span 3; }
+.form-grid label, .inv-line label { display: block; margin-bottom: 4px; font-size: 0.875rem; font-weight: 600; }
+.inv-lines { display: grid; gap: var(--gap-1); }
+.inv-line { position: relative; display: grid; gap: var(--gap-1); padding: 14px 16px 16px; border-radius: var(--standard-radius); background: var(--secondary-color); }
+.inv-line .field { background: var(--frame); }
+.inv-line-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px -8px 0 0; }
+.inv-line-head .tag { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--muted); }
+.inv-line .icon-button { width: 36px; height: 36px; }
+.inv-line .icon-button svg { width: 18px; height: 18px; }
+.inv-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--gap-1); }
+.inv-nums { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--gap-1); align-items: end; }
+.inv-nums .sum { min-height: 48px; display: flex; align-items: center; justify-content: flex-end; font-weight: 800; font-variant-numeric: tabular-nums; }
+.inv-hint { margin: 0; font-size: 0.825rem; color: var(--muted); }
+.inv-hint.warn { color: var(--alert); }
+.inv-hint.deal { color: var(--ok); }
+.inv-add { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-1); }
+.inv-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: var(--gap-1); border-top: 1px solid var(--line); }
+.inv-total strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.invoice textarea.field { min-height: 80px; resize: vertical; }
+.inv-result { display: grid; gap: var(--gap-3); text-align: center; }
+.inv-result .check-icon { width: 56px; height: 56px; margin: 0 auto; padding: 12px; border-radius: 50%; background: var(--ok-bg); color: var(--ok); }
+.inv-result p { margin: 0; }
+.inv-result .hints { color: var(--alert); font-size: 0.875rem; }
+.o-links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+@media (min-width: 760px) { .o-actions .o-links { grid-column: 1 / -1; } }
+
 /* Fenster "Als verschickt markieren": Sendungsnummer und Versandmail */
 .sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(12, 11, 33, 0.35); display: flex; align-items: flex-end; justify-content: center; }
 .sheet { width: 100%; max-width: 480px; background: var(--frame); border-radius: 14px 14px 0 0; padding: 20px max(20px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); display: grid; gap: var(--gap-3); box-shadow: 0 -10px 40px rgba(12, 11, 33, 0.2); }
@@ -300,10 +341,8 @@ select.field { appearance: auto; }
   .content-wrapper { padding-bottom: calc(180px + env(safe-area-inset-bottom, 0px)); }
   .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 }
-/* Sehr schmale Handys (z. B. iPhone SE): Zahl bei „Verschickt“ weglassen */
 @media (max-width: 370px) {
   .tabbar button { font-size: 0.66rem; }
-  .tabbar [data-count="versendet"] { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -392,15 +431,80 @@ select.field { appearance: auto; }
           <p class="small" id="vacation-status" role="status" hidden></p>
         </form>
       </div>
+      <div class="segmented" role="group" aria-label="Bestellungen filtern">
+        <button type="button" data-status="offen" aria-pressed="true">Offen<span class="count" data-count="offen"></span></button>
+        <button type="button" data-status="versendet" aria-pressed="false">Verschickt<span class="count" data-count="versendet"></span></button>
+      </div>
+      <p class="list-mode" id="list-mode" hidden></p>
       <div class="orders" id="orders"></div>
-    </section>
-
-    <section id="production-view" hidden>
-      <div class="production" id="production"></div>
+      <div class="production" id="production" hidden></div>
     </section>
 
     <section id="stock-view" hidden>
       <div id="stock"></div>
+    </section>
+
+    <section id="invoice-view" hidden>
+      <form class="white-frame invoice" id="invoice-form" novalidate>
+        <section>
+          <h2>Kunde</h2>
+          <div class="form-grid">
+            <div><label for="inv-name">Name oder Firma</label><input class="field" id="inv-name" type="text" maxlength="80" autocomplete="off" required></div>
+            <div><label for="inv-email">E-Mail (optional)</label><input class="field" id="inv-email" type="email" maxlength="120" autocomplete="off" inputmode="email"></div>
+            <div><label for="inv-street">Straße und Hausnummer (optional)</label><input class="field" id="inv-street" type="text" maxlength="120" autocomplete="off"></div>
+            <div><label for="inv-extra">Adresszusatz (optional)</label><input class="field" id="inv-extra" type="text" maxlength="120" autocomplete="off" placeholder="z. B. z. Hd. …"></div>
+            <div class="w2"><label for="inv-zip">PLZ</label><input class="field" id="inv-zip" type="text" maxlength="12" inputmode="numeric" autocomplete="off"></div>
+            <div class="w4"><label for="inv-city">Ort</label><input class="field" id="inv-city" type="text" maxlength="80" autocomplete="off"></div>
+            <div><label for="inv-country">Land</label>
+              <select class="field" id="inv-country">
+                <option value="DE">Deutschland</option><option value="AT">Österreich</option><option value="CH">Schweiz</option>
+                <option value="LU">Luxemburg</option><option value="NL">Niederlande</option><option value="BE">Belgien</option>
+                <option value="FR">Frankreich</option><option value="IT">Italien</option><option value="DK">Dänemark</option>
+                <option value="PL">Polen</option><option value="CZ">Tschechien</option>
+              </select></div>
+          </div>
+        </section>
+        <section>
+          <h2>Positionen</h2>
+          <div class="inv-lines" id="inv-lines"></div>
+          <div class="inv-add">
+            <button class="btn secondary" type="button" data-add-line="shop">+ Shop-Produkt</button>
+            <button class="btn secondary" type="button" data-add-line="frei">+ Freie Position</button>
+          </div>
+          <div class="inv-total"><span>Summe</span><strong id="inv-total">0,00 €</strong></div>
+        </section>
+        <section>
+          <h2>Zahlung und Übergabe</h2>
+          <div class="form-grid">
+            <div class="w3"><label for="inv-payment">Zahlung</label>
+              <select class="field" id="inv-payment">
+                <option value="offen">Noch offen</option>
+                <option value="bezahlt">Schon bezahlt</option>
+              </select></div>
+            <div class="w3" id="inv-days-wrap"><label for="inv-days">Zahlungsziel</label>
+              <select class="field" id="inv-days">
+                <option value="7">7 Tage</option><option value="14" selected>14 Tage</option><option value="30">30 Tage</option>
+              </select></div>
+            <div><label for="inv-delivery">Übergabe</label>
+              <select class="field" id="inv-delivery">
+                <option value="versand">Wird verschickt</option>
+                <option value="abholung">Wird abgeholt</option>
+                <option value="uebergeben">Schon übergeben</option>
+              </select></div>
+            <div><label for="inv-text">Text auf der Rechnung (optional)</label>
+              <textarea class="field" id="inv-text" maxlength="500" placeholder="z. B. Büchertisch Jugendtag 2026"></textarea></div>
+          </div>
+          <label class="check" id="inv-mail-wrap">
+            <input type="checkbox" id="inv-mail">
+            <span><strong>Rechnung per E-Mail an den Kunden senden</strong><small id="inv-mail-hint">Stripe schickt die Rechnung mit Link zum Online-Bezahlen.</small></span>
+          </label>
+        </section>
+        <div class="stack-1">
+          <button class="btn" id="inv-submit" type="submit">Rechnung erstellen</button>
+          <p class="small error" id="inv-error" role="alert" hidden></p>
+        </div>
+      </form>
+      <div class="white-frame inv-result" id="inv-result" hidden></div>
     </section>
   </div>
 
@@ -430,26 +534,23 @@ select.field { appearance: auto; }
 </div>
 <div class="dock" id="tabbar" hidden>
 <nav class="tabbar" aria-label="Ansicht">
-  <button type="button" data-view="offen" aria-pressed="true">
+  <button type="button" data-view="bestellungen" aria-pressed="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
-    <span>Offen<span class="count" data-count="offen"></span></span>
-  </button>
-  <button type="button" data-view="versendet" aria-pressed="false">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h11v10H2z"/><path d="M13 9h4l4 4v3h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>
-    <span>Verschickt<span class="count" data-count="versendet"></span></span>
-  </button>
-  <button type="button" data-view="produkte" aria-pressed="false" title="Produktübersicht: was aus den offenen Bestellungen hergestellt werden muss">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11M9 12h11M9 19h11"/><path d="M4 5h.01M4 12h.01M4 19h.01"/></svg>
-    <span>Produkte</span>
+    <span>Bestellungen<span class="count" data-count="offen"></span></span>
   </button>
   <button type="button" data-view="bestand" aria-pressed="false" title="Bestand: wie viel wir noch haben, anpassen">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-8h10v8"/><path d="M7 17h10"/></svg>
     <span>Bestand</span>
   </button>
+  <button type="button" data-view="rechnung" aria-pressed="false" title="Rechnung von Hand erstellen">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 12h7M9 16h5"/></svg>
+    <span>Rechnung</span>
+  </button>
 </nav>
   <button type="button" class="sort-toggle" id="sort-toggle" aria-label="Sortierung wechseln">
     <svg id="sort-icon-versand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
     <svg id="sort-icon-neu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M7 4v16"/><path d="M3 16l4 4 4-4"/><path d="M14 6h7M14 11h5M14 16h3"/></svg>
+    <svg id="sort-icon-produkte" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M9 5h11M9 12h11M9 19h11"/><path d="M4 5h.01M4 12h.01M4 19h.01"/></svg>
   </button>
 </div>
 <div class="ptr" id="ptr" aria-hidden="true">
@@ -457,6 +558,7 @@ select.field { appearance: auto; }
   <span id="ptr-text">Zum Aktualisieren ziehen</span>
 </div>
 
+<script src="/js/stock.js"></script>
 <script>
 (() => {
   const API = "/.netlify/functions/orders";
@@ -472,10 +574,14 @@ select.field { appearance: auto; }
   let orders = [];
   let mailEnabled = false;
   let vacations = [];
-  let view = "offen";
+  // Tabs: Bestellungen (mit Umschalter Offen/Verschickt), Bestand, Rechnung
+  let view = "bestellungen";
+  let status = "offen";
+  // Filterknopf bei „Offen“: versand = bald raus, neu = nach Datum, produkte = Produktübersicht
   const SORT_KEY = "handheldt_bestellungen_sortierung";
+  const SORTS = ["versand", "neu", "produkte"];
   let sort = "versand";
-  try { sort = localStorage.getItem(SORT_KEY) === "neu" ? "neu" : "versand"; } catch (e) {}
+  try { sort = SORTS.includes(localStorage.getItem(SORT_KEY)) ? localStorage.getItem(SORT_KEY) : "versand"; } catch (e) {}
 
   function toast(text) {
     const t = $("toast");
@@ -561,17 +667,17 @@ select.field { appearance: auto; }
     return `<span class="pill due-${state}">${esc(text)}</span>`;
   }
 
-  function visibleOrders() {
+  function matchesSearch(o) {
     const q = $("search").value.trim().toLowerCase();
-    const list = orders.filter((o) => {
-      if (view === "offen" && o.versendet) return false;
-      if (view === "versendet" && !o.versendet) return false;
-      if (!q) return true;
-      const hay = [o.kunde, o.versandart, o.ansprechpartner, o.email, o.nummer, o.notiz, o.adresse?.ort,
-        ...o.positionen.flatMap((p) => [p.name, p.groesse, p.farbe, p.variante])].join(" ").toLowerCase();
-      return hay.includes(q);
-    });
-    if (sort === "neu") return list.sort((a, b) => b.datum - a.datum);
+    if (!q) return true;
+    const hay = [o.kunde, o.versandart, o.ansprechpartner, o.email, o.nummer, o.notiz, o.adresse?.ort,
+      ...o.positionen.flatMap((p) => [p.name, p.groesse, p.farbe, p.variante])].join(" ").toLowerCase();
+    return hay.includes(q);
+  }
+
+  function visibleOrders() {
+    const list = orders.filter((o) => (status === "offen" ? !o.versendet : Boolean(o.versendet)) && matchesSearch(o));
+    if (status === "offen" && sort === "neu") return list.sort((a, b) => b.datum - a.datum);
     // Nach Versanddatum: offene nach Frist (dringendste oben, ohne Frist danach),
     // danach verschickte, zuletzt verschickte zuerst
     return list.sort((a, b) => {
@@ -656,7 +762,7 @@ select.field { appearance: auto; }
   function renderOrders() {
     const list = visibleOrders();
     if (!list.length) {
-      $("orders").innerHTML = `<div class="white-frame empty"><h2>${view === "offen" && !$("search").value ? "Alles verschickt." : "Keine Bestellungen gefunden."}</h2></div>`;
+      $("orders").innerHTML = `<div class="white-frame empty"><h2>${status === "offen" && !$("search").value ? "Alles verschickt." : "Keine Bestellungen gefunden."}</h2></div>`;
       return;
     }
     $("orders").innerHTML = list.map((o) => {
@@ -709,9 +815,16 @@ select.field { appearance: auto; }
             ? `<button class="btn" type="button" data-cash="bar_bezahlt">Abgeholt &amp; bar bezahlt</button>
           <button class="btn secondary" type="button" data-cash="stornieren">Stornieren</button>`
             : `<button class="btn${o.versendet ? " secondary" : ""}" type="button" data-ship>${shipLabel}</button>`}
+          ${o.manuell && !o.bezahlt
+            ? `<button class="btn secondary" type="button" data-cash="bezahlt">Als bezahlt markieren</button>
+          <button class="btn secondary" type="button" data-cash="stornieren">Rechnung stornieren</button>`
+            : ""}
           ${o.sendungsnummer ? `<a class="tracking" href="https://www.dhl.de/de/privatkunden/pakete-empfangen/verfolgen.html?piececode=${encodeURIComponent(o.sendungsnummer)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h11v10H2z"/><path d="M13 9h4l4 4v3h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Sendung ${esc(o.sendungsnummer)}</a>` : ""}
           <textarea class="field" rows="1" data-note placeholder="Notiz, z. B. Sendungsnr." aria-label="Interne Notiz">${esc(o.notiz)}</textarea>
-          <a class="stripe-link" href="${esc(o.stripeUrl)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>In Stripe öffnen</a>
+          <div class="o-links">
+            <a class="stripe-link" href="${esc(o.stripeUrl)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>In Stripe öffnen</a>
+            ${o.pdf ? `<a class="stripe-link" href="${esc(o.pdf)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>Rechnung als PDF</a>` : ""}
+          </div>
         </div>
       </article>`;
     }).join("");
@@ -886,7 +999,7 @@ select.field { appearance: auto; }
   }
 
   function renderProduction() {
-    const open = orders.filter((o) => !o.versendet);
+    const open = orders.filter((o) => !o.versendet && matchesSearch(o));
     const products = new Map();
     for (const o of open) {
       for (const p of o.positionen) {
@@ -931,27 +1044,40 @@ select.field { appearance: auto; }
     }).join("");
   }
 
+  const SORT_TEXT = {
+    versand: "Bald raus zuerst",
+    neu: "Nach Bestelldatum, neueste zuerst",
+    produkte: "Nach Produkten: was hergestellt werden muss",
+  };
+
   function render() {
     renderCounts();
-    const production = view === "produkte";
-    const stockView = view === "bestand";
-    $("orders-view").hidden = production || stockView;
-    $("production-view").hidden = !production;
-    $("stock-view").hidden = !stockView;
-    $("sort-toggle").hidden = production || stockView;
-    document.querySelector(".topbar h1").textContent = production ? "Produktübersicht" : stockView ? "Bestand" : "Bestellungen";
+    const ordersView = view === "bestellungen";
+    const production = ordersView && status === "offen" && sort === "produkte";
+    $("orders-view").hidden = !ordersView;
+    $("stock-view").hidden = view !== "bestand";
+    $("invoice-view").hidden = view !== "rechnung";
+    // Filterknopf nur bei offenen Bestellungen (verschickte stehen immer nach Versanddatum)
+    $("sort-toggle").hidden = !(ordersView && status === "offen");
+    document.querySelectorAll("[data-status]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.status === status)));
+    document.querySelector(".topbar h1").textContent = view === "bestand" ? "Bestand" : view === "rechnung" ? "Rechnung erstellen" : "Bestellungen";
+    $("search-toggle").hidden = view === "rechnung";
+    if (view === "bestand") return showStock();
+    if (view === "rechnung") return showInvoice();
+    renderStats();
+    $("list-mode").hidden = status !== "offen";
+    $("list-mode").innerHTML = `${$("sort-icon-" + sort).outerHTML.replace(" hidden", "")}${esc(SORT_TEXT[sort])}`;
+    $("orders").hidden = production;
+    $("production").hidden = !production;
     if (production) renderProduction();
-    else if (stockView) showStock();
-    else {
-      renderStats();
-      renderOrders();
-    }
+    else renderOrders();
   }
 
   // Barzahlung bei Abholung: „Abgeholt & bar bezahlt“ oder „Stornieren“ (Bestand wird zurückgebucht)
   async function cashAction(order, aktion, button) {
     if (aktion === "stornieren" && !confirm(`Bestellung von ${order.kunde || "ohne Namen"} stornieren? Die Rechnung wird ungültig und der Bestand zurückgebucht.`)) return;
     if (aktion === "bar_bezahlt" && !confirm(`${euro(order.summe)} bar erhalten und Ware übergeben?`)) return;
+    if (aktion === "bezahlt" && !confirm(`${euro(order.summe)} von ${order.kunde || "ohne Namen"} erhalten (Überweisung oder bar)?`)) return;
     button.disabled = true;
     try {
       const result = await api("POST", { art: order.art, id: order.id, aktion });
@@ -960,7 +1086,7 @@ select.field { appearance: auto; }
         toast("Storniert, Bestand zurückgebucht");
       } else {
         Object.assign(order, result);
-        toast("Als bar bezahlt und abgeholt gespeichert");
+        toast(aktion === "bezahlt" ? "Als bezahlt gespeichert" : "Als bar bezahlt und abgeholt gespeichert");
       }
       render();
     } catch (err) {
@@ -1062,11 +1188,18 @@ select.field { appearance: auto; }
   });
 
   document.querySelectorAll("[data-view]").forEach((btn) => btn.addEventListener("click", () => {
+    if (view === btn.dataset.view) return window.scrollTo({ top: 0, behavior: "smooth" });
     view = btn.dataset.view;
     document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    if (view === "rechnung") setSearch(false);
     render();
   }));
-  $("search").addEventListener("input", () => (view === "bestand" ? renderStock() : renderOrders()));
+  document.querySelectorAll("[data-status]").forEach((btn) => btn.addEventListener("click", () => {
+    status = btn.dataset.status;
+    render();
+  }));
+  const renderList = () => (view === "bestand" ? renderStock() : view === "bestellungen" ? render() : null);
+  $("search").addEventListener("input", renderList);
   // Lupe oben rechts öffnet das Suchfeld unter dem Kopf, X schließt und leert es
   function setSearch(open) {
     $("search").hidden = !open;
@@ -1078,29 +1211,28 @@ select.field { appearance: auto; }
     if (open) $("search").focus();
     else if ($("search").value) {
       $("search").value = "";
-      renderOrders();
+      renderList();
     }
   }
   $("search-toggle").addEventListener("click", () => setSearch($("search").hidden));
   $("search").addEventListener("keydown", (e) => {
     if (e.key === "Escape") setSearch(false);
   });
-  // Dritter Tab wechselt die Sortierung: bald fällig (nach Versandfrist) <-> neueste Bestellungen
+  // Filterknopf bei „Offen“: Bald raus -> nach Datum -> nach Produkten -> Bald raus …
   function showSort() {
-    $("sort-icon-versand").toggleAttribute("hidden", sort === "neu");
-    $("sort-icon-neu").toggleAttribute("hidden", sort !== "neu");
-    const label = sort === "neu" ? "Sortiert nach neuesten Bestellungen. Tippen für: bald fällig zuerst" : "Sortiert nach Versandfrist. Tippen für: neueste zuerst";
+    for (const id of SORTS) $("sort-icon-" + id).toggleAttribute("hidden", sort !== id);
+    const next = SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length];
+    const label = `${SORT_TEXT[sort]}. Tippen für: ${SORT_TEXT[next]}`;
     $("sort-toggle").title = label;
     $("sort-toggle").setAttribute("aria-label", label);
   }
   showSort();
   $("sort-toggle").addEventListener("click", () => {
-    sort = sort === "neu" ? "versand" : "neu";
+    sort = SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length];
     try { localStorage.setItem(SORT_KEY, sort); } catch (e) {}
     showSort();
-    renderOrders();
-    toast(sort === "neu" ? "Neueste zuerst" : "Bald fällig zuerst");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    render();
+    toast(SORT_TEXT[sort]);
   });
   // Zum Aktualisieren nach unten ziehen (auch in der Web-App vom Home-Bildschirm)
   const ptr = $("ptr");
@@ -1186,27 +1318,38 @@ select.field { appearance: auto; }
   });
   // ---------- Bestand (Metadatum "bestand" der Stripe-Produkte, siehe SHOP-ANLEITUNG.md) ----------
   let stockProducts = null;
-  let stockLoading = false;
   // Je Produkt die aktuelle Bearbeitung: { mode, rows: [{ key, label, value }] }
   const stockDrafts = new Map();
   const LOW_STOCK = 2;
 
+  // Produktliste mit Bestand und Preisen (auch für das Rechnungsformular)
+  let stockRequest = null;
+  function loadProducts(force) {
+    if (stockProducts && !force) return Promise.resolve(stockProducts);
+    if (stockRequest) return stockRequest;
+    stockRequest = (async () => {
+      try {
+        const res = await fetch(`${API}?bestand=1`, { headers: { "x-passwort": pw } });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Fehler " + res.status);
+        stockProducts = data.produkte;
+        stockDrafts.clear();
+        return stockProducts;
+      } finally {
+        stockRequest = null;
+      }
+    })();
+    return stockRequest;
+  }
+
   async function showStock(force) {
     if (stockProducts && !force) return renderStock();
-    if (stockLoading) return;
-    stockLoading = true;
     if (!stockProducts) $("stock").innerHTML = `<div class="white-frame empty"><p class="muted">Bestand wird geladen …</p></div>`;
     try {
-      const res = await fetch(`${API}?bestand=1`, { headers: { "x-passwort": pw } });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Fehler " + res.status);
-      stockProducts = data.produkte;
-      stockDrafts.clear();
-      renderStock();
+      await loadProducts(force);
+      if (view === "bestand") renderStock();
     } catch (err) {
       $("stock").innerHTML = `<div class="white-frame empty"><p class="error">Bestand konnte nicht geladen werden: ${esc(err.message)}</p></div>`;
-    } finally {
-      stockLoading = false;
     }
   }
 
@@ -1422,6 +1565,284 @@ select.field { appearance: auto; }
     }
     draft.dirty = draftText(draft) !== draftText({ mode: detectMode(product), rows: stockRows(product, detectMode(product), product.stock) }) || (draft.mode === "keiner" && Boolean(product.bestand));
     renderStock();
+  });
+
+  // ---------- Rechnung von Hand (Tab „Rechnung“) ----------
+  // Positionen: { art: "shop", produktId, groesse, farbe, variante, menge, preis, preisGeaendert }
+  //             { art: "frei", name, menge, preis }  – preis als Text in Euro, wie eingetippt
+  let invLines = [];
+  const centsOf = (text) => {
+    const clean = String(text ?? "").replace(/[€\s]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
+    if (!/^\d+(\.\d{0,2})?$/.test(clean)) return null;
+    return Math.round(parseFloat(clean) * 100);
+  };
+  const euroInput = (cent) => (cent / 100).toFixed(2).replace(".", ",");
+  const productById = (id) => (stockProducts || []).find((p) => p.id === id);
+  const TRASH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>`;
+
+  // Shoppreis inkl. Aufpreisen der gewählten Optionen (Cent)
+  function listPrice(line) {
+    const p = productById(line.produktId);
+    if (!p) return null;
+    const a = p.aufpreise || {};
+    return p.preis + (a.size?.[line.groesse] || 0) + (a.color?.[line.farbe] || 0) + (a.variant?.[line.variante] || 0);
+  }
+  function stockFor(line) {
+    const p = productById(line.produktId);
+    if (!p || !window.handheldtStock) return Infinity;
+    return window.handheldtStock.available(p, { size: line.groesse, color: line.farbe, variant: line.variante });
+  }
+
+  function newLine(art) {
+    return art === "frei" ? { art, name: "", menge: "1", preis: "" } : { art, produktId: "", groesse: "", farbe: "", variante: "", menge: "1", preis: "", preisGeaendert: false };
+  }
+
+  function optionSelect(i, key, label, values, current) {
+    return `<div><label for="inv-${key}-${i}">${label}</label>
+      <select class="field" id="inv-${key}-${i}" data-line="${i}" data-key="${key}">
+        <option value="">Bitte wählen</option>
+        ${values.map((v) => `<option${v === current ? " selected" : ""}>${esc(v)}</option>`).join("")}
+      </select></div>`;
+  }
+
+  function lineHint(line) {
+    if (line.art !== "shop" || !line.produktId) return "";
+    const list = listPrice(line);
+    const cents = centsOf(line.preis);
+    const parts = [];
+    let cls = "";
+    if (list !== null && cents !== null && cents !== list) {
+      parts.push(`${cents < list ? "Sonderpreis" : "Anderer Preis"} statt ${euro(list)} im Shop`);
+      cls = "deal";
+    } else if (list !== null) parts.push(`Shoppreis ${euro(list)}`);
+    const left = stockFor(line);
+    const qty = Number(line.menge) || 0;
+    if (left !== Infinity) {
+      if (qty > left) { parts.push(`nur noch ${left} auf Lager`); cls = "warn"; }
+      else parts.push(`${left} auf Lager, danach ${left - qty}`);
+    }
+    return parts.length ? `<p class="inv-hint ${cls}">${esc(parts.join(" · "))}</p>` : "";
+  }
+
+  function lineTotal(line) {
+    const cents = centsOf(line.preis);
+    const qty = Math.floor(Number(line.menge));
+    return cents === null || !(qty > 0) ? null : cents * qty;
+  }
+
+  function renderInvoiceLines() {
+    const products = stockProducts || [];
+    $("inv-lines").innerHTML = invLines.map((line, i) => {
+      const head = `<div class="inv-line-head"><span class="tag">${line.art === "frei" ? "Freie Position" : "Shop-Produkt"}</span>
+        <button class="icon-button" type="button" data-remove-line="${i}" aria-label="Position entfernen" title="Entfernen">${TRASH}</button></div>`;
+      const nums = `<div class="inv-nums">
+          <div><label for="inv-qty-${i}">Anzahl</label><input class="field num" id="inv-qty-${i}" type="number" min="1" step="1" inputmode="numeric" data-line="${i}" data-key="menge" value="${esc(line.menge)}"></div>
+          <div><label for="inv-price-${i}">Preis je Stück</label><input class="field num" id="inv-price-${i}" type="text" inputmode="decimal" placeholder="0,00" data-line="${i}" data-key="preis" value="${esc(line.preis)}"></div>
+          <div class="sum" data-sum="${i}">${lineTotal(line) === null ? "–" : euro(lineTotal(line))}</div>
+        </div>`;
+      if (line.art === "frei") {
+        return `<div class="inv-line">${head}
+          <div><label for="inv-fname-${i}">Bezeichnung</label><input class="field" id="inv-fname-${i}" type="text" maxlength="200" data-line="${i}" data-key="name" value="${esc(line.name)}" placeholder="z. B. Siebdruck Vereinsshirts, Versand"></div>
+          ${nums}</div>`;
+      }
+      const p = productById(line.produktId);
+      const opts = p ? [
+        p.groessen.length && optionSelect(i, "groesse", "Größe", p.groessen, line.groesse),
+        p.farben.length && optionSelect(i, "farbe", "Farbe", p.farben, line.farbe),
+        p.varianten.length && optionSelect(i, "variante", "Variante", p.varianten, line.variante),
+      ].filter(Boolean).join("") : "";
+      return `<div class="inv-line">${head}
+        <div><label for="inv-prod-${i}">Produkt</label>
+          <select class="field" id="inv-prod-${i}" data-line="${i}" data-key="produktId">
+            <option value="">${stockProducts ? "Produkt wählen" : "Produkte werden geladen …"}</option>
+            ${products.map((x) => `<option value="${esc(x.id)}"${x.id === line.produktId ? " selected" : ""}>${esc(x.name)}</option>`).join("")}
+          </select></div>
+        ${opts ? `<div class="inv-opts">${opts}</div>` : ""}
+        ${nums}
+        <div data-hint-wrap="${i}">${lineHint(line)}</div></div>`;
+    }).join("") || `<p class="inv-hint">Noch keine Position. Unten ein Shop-Produkt oder eine freie Position hinzufügen.</p>`;
+    updateInvoiceTotal();
+  }
+
+  function updateInvoiceTotal() {
+    const total = invLines.reduce((n, l) => n + (lineTotal(l) || 0), 0);
+    $("inv-total").textContent = euro(total);
+  }
+
+  function updateInvoiceOptions() {
+    const paid = $("inv-payment").value === "bezahlt";
+    $("inv-days-wrap").hidden = paid;
+    const hasMail = Boolean($("inv-email").value.trim());
+    $("inv-mail").disabled = paid || !hasMail;
+    if (paid || !hasMail) $("inv-mail").checked = false;
+    $("inv-mail-hint").textContent = paid ? "Bei schon bezahlten Rechnungen: PDF nach dem Erstellen herunterladen und selbst weitergeben."
+      : !hasMail ? "Dafür oben eine E-Mail-Adresse eintragen."
+      : "Stripe schickt die Rechnung mit Link zum Online-Bezahlen.";
+  }
+
+  async function showInvoice() {
+    if (!invLines.length && $("inv-result").hidden) invLines.push(newLine("shop"));
+    updateInvoiceOptions();
+    if (stockProducts) {
+      if (!$("inv-lines").children.length) renderInvoiceLines();
+      return;
+    }
+    renderInvoiceLines();
+    try {
+      await loadProducts();
+      renderInvoiceLines();
+    } catch (err) {
+      $("inv-error").hidden = false;
+      $("inv-error").textContent = "Produkte konnten nicht geladen werden: " + err.message;
+    }
+  }
+
+  $("inv-lines").addEventListener("input", (event) => {
+    const el = event.target.closest("input[data-line]");
+    if (!el) return;
+    const i = Number(el.dataset.line);
+    const line = invLines[i];
+    line[el.dataset.key] = el.value;
+    if (el.dataset.key === "preis") line.preisGeaendert = true;
+    const total = lineTotal(line);
+    const sum = $("inv-lines").querySelector(`[data-sum="${i}"]`);
+    if (sum) sum.textContent = total === null ? "–" : euro(total);
+    const hint = $("inv-lines").querySelector(`[data-hint-wrap="${i}"]`);
+    if (hint) hint.innerHTML = lineHint(line);
+    updateInvoiceTotal();
+  });
+  $("inv-lines").addEventListener("change", (event) => {
+    const el = event.target.closest("select[data-line]");
+    if (!el) return;
+    const line = invLines[Number(el.dataset.line)];
+    line[el.dataset.key] = el.value;
+    if (el.dataset.key === "produktId") {
+      line.groesse = line.farbe = line.variante = "";
+      const p = productById(line.produktId);
+      // Nur eine Möglichkeit: gleich vorauswählen
+      if (p?.groessen.length === 1) line.groesse = p.groessen[0];
+      if (p?.farben.length === 1) line.farbe = p.farben[0];
+      if (p?.varianten.length === 1) line.variante = p.varianten[0];
+      line.preisGeaendert = false;
+    }
+    // Preis folgt dem Shoppreis (mit Aufpreisen), solange er nicht von Hand geändert wurde
+    if (!line.preisGeaendert) {
+      const list = listPrice(line);
+      line.preis = list === null ? "" : euroInput(list);
+    }
+    renderInvoiceLines();
+  });
+  $("inv-lines").addEventListener("click", (event) => {
+    const remove = event.target.closest("[data-remove-line]");
+    if (!remove) return;
+    invLines.splice(Number(remove.dataset.removeLine), 1);
+    renderInvoiceLines();
+  });
+  document.querySelectorAll("[data-add-line]").forEach((btn) => btn.addEventListener("click", () => {
+    invLines.push(newLine(btn.dataset.addLine));
+    renderInvoiceLines();
+    const fields = $("inv-lines").querySelectorAll(".inv-line");
+    fields[fields.length - 1]?.querySelector("select, input")?.focus();
+  }));
+  $("inv-payment").addEventListener("change", updateInvoiceOptions);
+  $("inv-email").addEventListener("input", updateInvoiceOptions);
+
+  function invoiceError(message) {
+    $("inv-error").hidden = !message;
+    $("inv-error").textContent = message || "";
+  }
+
+  $("invoice-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    invoiceError("");
+    const name = $("inv-name").value.trim();
+    if (name.length < 2) { $("inv-name").focus(); return invoiceError("Bitte einen Namen oder eine Firma eintragen."); }
+    if (!invLines.length) return invoiceError("Bitte mindestens eine Position hinzufügen.");
+    const positionen = [];
+    for (const [i, line] of invLines.entries()) {
+      const nr = `Position ${i + 1}`;
+      const menge = Math.floor(Number(line.menge));
+      const preis = centsOf(line.preis);
+      if (line.art === "shop") {
+        const p = productById(line.produktId);
+        if (!p) return invoiceError(`${nr}: Bitte ein Produkt wählen.`);
+        if ((p.groessen.length && !line.groesse) || (p.farben.length && !line.farbe) || (p.varianten.length && !line.variante)) return invoiceError(`${nr}: Bitte alle Optionen wählen.`);
+      } else if (!line.name.trim()) return invoiceError(`${nr}: Bitte eine Bezeichnung eintragen.`);
+      if (!(menge >= 1)) return invoiceError(`${nr}: Bitte eine Anzahl eintragen.`);
+      if (preis === null) return invoiceError(`${nr}: Bitte einen Preis eintragen, z. B. 12,50.`);
+      positionen.push(line.art === "shop"
+        ? { art: "shop", produktId: line.produktId, groesse: line.groesse, farbe: line.farbe, variante: line.variante, menge, preis }
+        : { art: "frei", name: line.name.trim(), menge, preis });
+    }
+    const oversold = invLines.filter((l) => l.art === "shop" && (Number(l.menge) || 0) > stockFor(l));
+    if (oversold.length && !confirm("Bei mindestens einem Produkt ist nicht genug auf Lager. Trotzdem erstellen? Der Bestand geht dann auf 0.")) return;
+    const total = positionen.reduce((n, p) => n + p.menge * p.preis, 0);
+    if (!confirm(`Rechnung über ${euro(total)} für ${name} erstellen?`)) return;
+
+    $("inv-submit").disabled = true;
+    $("inv-submit").textContent = "Wird erstellt …";
+    try {
+      const result = await api("POST", {
+        aktion: "rechnung",
+        kunde: {
+          name,
+          email: $("inv-email").value.trim(),
+          strasse: $("inv-street").value.trim(),
+          zusatz: $("inv-extra").value.trim(),
+          plz: $("inv-zip").value.trim(),
+          ort: $("inv-city").value.trim(),
+          land: $("inv-country").value,
+        },
+        positionen,
+        zahlung: $("inv-payment").value,
+        tage: Number($("inv-days").value),
+        lieferung: $("inv-delivery").value,
+        text: $("inv-text").value.trim(),
+        mail: $("inv-mail").checked,
+      });
+      showInvoiceResult(result, name);
+      // Bestand und Bestellungen haben sich geändert
+      stockProducts = null;
+      load();
+    } catch (err) {
+      invoiceError("Nicht erstellt: " + err.message);
+    } finally {
+      $("inv-submit").disabled = false;
+      $("inv-submit").textContent = "Rechnung erstellen";
+    }
+  });
+
+  function showInvoiceResult(result, name) {
+    $("invoice-form").hidden = true;
+    const box = $("inv-result");
+    box.hidden = false;
+    box.innerHTML = `
+      <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      <div class="stack-1">
+        <h2>Rechnung ${esc(result.nummer)} erstellt</h2>
+        <p class="muted">${esc(name)} · ${euro(result.summe)} · ${result.bezahlt ? "bezahlt" : "offen"}${result.mail ? " · per E-Mail verschickt" : ""}</p>
+        <p class="small muted">Steht jetzt unter „Bestellungen“ und zählt im Umsatz.</p>
+        ${result.hinweise?.length ? `<p class="hints">${result.hinweise.map(esc).join("<br>")}</p>` : ""}
+      </div>
+      <div class="stack-1">
+        ${result.pdf ? `<a class="btn" href="${esc(result.pdf)}" target="_blank" rel="noopener">PDF herunterladen</a>` : `<p class="small muted">Das PDF ist gleich in Stripe abrufbar.</p>`}
+        <a class="btn secondary" href="${esc(result.stripeUrl)}" target="_blank" rel="noopener">In Stripe öffnen</a>
+        <button class="btn secondary" type="button" id="inv-new">Neue Rechnung</button>
+      </div>`;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  $("inv-result").addEventListener("click", (event) => {
+    if (!event.target.closest("#inv-new")) return;
+    $("invoice-form").reset();
+    invLines = [newLine("shop")];
+    invoiceError("");
+    $("inv-result").hidden = true;
+    $("invoice-form").hidden = false;
+    updateInvoiceOptions();
+    renderInvoiceLines();
+    loadProducts().then(() => view === "rechnung" && renderInvoiceLines()).catch(() => {});
+    $("inv-name").focus();
   });
 
   // ---------- Urlaubsmodus (netlify/lib/urlaub.js) ----------
