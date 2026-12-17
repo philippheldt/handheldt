@@ -375,13 +375,18 @@ async function createInvoice(body) {
     metadata: { quelle: "Bestellübersicht – Rechnung von Hand" },
   });
 
+  // Stripe verlangt für „send_invoice“ eine E-Mail-Adresse am Kunden. Ohne E-Mail: „charge_automatically“
+  // ohne Zahlungsmittel und mit auto_advance: false – Stripe zieht dann nichts ein, die Rechnung bleibt offen,
+  // bis sie in der Übersicht als bezahlt markiert wird. Das Zahlungsziel steht dann im Rechnungstext.
+  const byMail = Boolean(email);
+  const description = [memo, !byMail && !paid && `Zahlbar innerhalb von ${days} Tagen.`].filter(Boolean).join("\n\n");
   let invoice = await stripe.invoices.create({
     customer: customer.id,
-    collection_method: "send_invoice",
-    days_until_due: days,
+    collection_method: byMail ? "send_invoice" : "charge_automatically",
+    ...(byMail && { days_until_due: days }),
     auto_advance: false,
     pending_invoice_items_behavior: "exclude",
-    ...(memo && { description: memo }),
+    ...(description && { description }),
     footer: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet. Es gelten die AGB von handheldt (handheldt.de/agb.html).",
     metadata: {
       manuell: "ja",

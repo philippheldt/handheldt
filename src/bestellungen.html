@@ -1066,7 +1066,11 @@ select.field { appearance: auto; }
     if (view === "rechnung") return showInvoice();
     renderStats();
     $("list-mode").hidden = status !== "offen";
-    $("list-mode").innerHTML = `${$("sort-icon-" + sort).outerHTML.replace(" hidden", "")}${esc(SORT_TEXT[sort])}`;
+    // Icon kopieren, aber ohne id (sonst gibt es sie doppelt und der Knopf blendet das falsche aus)
+    const icon = $("sort-icon-" + sort).cloneNode(true);
+    icon.removeAttribute("id");
+    icon.removeAttribute("hidden");
+    $("list-mode").replaceChildren(icon, SORT_TEXT[sort]);
     $("orders").hidden = production;
     $("production").hidden = !production;
     if (production) renderProduction();
