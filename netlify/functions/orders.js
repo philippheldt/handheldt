@@ -2,6 +2,7 @@
 // Interne Bestellübersicht (handheldt.de/bestellungen.html).
 // GET  -> alle bezahlten Shop-Bestellungen und separat abgerechneten Rechnungen aus Stripe
 // POST -> Bestellung als verschickt / nicht verschickt markieren, interne Notiz speichern,
+//         Abholung: erst { abholbereit: true, mail } (Mail „liegt zur Abholung bereit“), dann { versendet: true } = abgeholt,
 //         mit { aktion: "urlaub", urlaub: [...] } geplante Urlaube speichern (Urlaubsmodus, netlify/lib/urlaub.js)
 // GET ?bestand=1 -> Bestandsliste aller Shop-Produkte; POST { aktion: "bestand", produktId, bestand, vorher }
 //         speichert das Metadatum "bestand" (Schreibweise wie in SHOP-ANLEITUNG.md, leer = unbegrenzt)
@@ -157,10 +158,13 @@ async function loadSessionOrders() {
           summe: session.amount_total,
           erstattet,
           positionen,
-          versendet: pi?.metadata?.versendet || "",
-          notiz: pi?.metadata?.notiz || "",
-          sendungsnummer: pi?.metadata?.sendungsnummer || "",
-          versandmail: pi?.metadata?.versandmail || "",
+          // Versandstatus am Zahlungsvorgang; kostenlose Bestellungen (z. B. 100-%-Gutschein) haben
+          // keinen, dort steht er an der Checkout-Session selbst
+          versendet: (pi || session).metadata?.versendet || "",
+          abholbereit: (pi || session).metadata?.abholbereit || "",
+          notiz: (pi || session).metadata?.notiz || "",
+          sendungsnummer: (pi || session).metadata?.sendungsnummer || "",
+          versandmail: (pi || session).metadata?.versandmail || "",
           stripeUrl: pi
             ? `https://dashboard.stripe.com/payments/${pi.id}`
             : `https://dashboard.stripe.com/checkout/sessions/${session.id}`,
@@ -246,6 +250,7 @@ async function loadInvoiceOrders() {
           };
         }),
         versendet: inv.metadata?.versendet || "",
+        abholbereit: inv.metadata?.abholbereit || "",
         sendungsnummer: inv.metadata?.sendungsnummer || "",
         versandmail: inv.metadata?.versandmail || "",
         notiz: inv.metadata?.notiz || "",
@@ -545,25 +550,29 @@ function mailPositions(items) {
 const today = () => new Date().toISOString().slice(0, 10);
 const result = (meta) => ({
   versendet: meta.versendet || "",
+  abholbereit: meta.abholbereit || "",
   notiz: meta.notiz || "",
   sendungsnummer: meta.sendungsnummer || "",
   versandmail: meta.versandmail || "",
 });
 
-async function updateOrder({ art, id, versendet, notiz, sendungsnummer, mail, aktion }) {
+async function updateOrder({ art, id, versendet, abholbereit, notiz, sendungsnummer, mail, aktion }) {
   if (["bar_bezahlt", "bezahlt", "stornieren"].includes(aktion)) return cashAction(id, aktion);
 
   const metadata = {};
   if (versendet !== undefined) metadata.versendet = versendet ? today() : "";
+  if (abholbereit !== undefined) metadata.abholbereit = abholbereit ? today() : "";
   if (notiz !== undefined) metadata.notiz = String(notiz).slice(0, 480);
   if (sendungsnummer !== undefined) metadata.sendungsnummer = String(sendungsnummer).replace(/\s+/g, "").slice(0, 60);
-  const wantsMail = Boolean(versendet && mail);
+  // Mail nur beim passenden Schritt: Versand -> „ist unterwegs“, Abholung -> „liegt zur Abholung bereit“
+  // (beim Abholen selbst geht keine Mail mehr raus)
+  const wantsMailFor = (pickup) => Boolean(mail && (pickup ? abholbereit : versendet));
 
   if (art === "rechnung") {
     if (!/^in_[A-Za-z0-9]+$/.test(id)) throw new Error("Ungültige Rechnung.");
     let inv = await stripe.invoices.update(id, { metadata });
     let mailFehler = "";
-    if (wantsMail) {
+    if (wantsMailFor(inv.metadata?.abholung === "ja")) {
       try {
         if (!mailAktiv()) throw new Error("In Netlify ist noch kein BREVO_API_KEY eingetragen.");
         if (!inv.customer_email) throw new Error("Zu dieser Rechnung ist keine E-Mail-Adresse hinterlegt.");
@@ -585,10 +594,14 @@ async function updateOrder({ art, id, versendet, notiz, sendungsnummer, mail, ak
 
   if (!/^cs_[A-Za-z0-9_]+$/.test(id)) throw new Error("Ungültige Bestellung.");
   const session = await stripe.checkout.sessions.retrieve(id, { expand: ["shipping_cost.shipping_rate"] });
-  if (!session.payment_intent) throw new Error("Zu dieser Bestellung gibt es keinen Zahlungsvorgang.");
-  let pi = await stripe.paymentIntents.update(session.payment_intent, { metadata });
+  // Ohne Zahlungsvorgang (kostenlose Bestellung, z. B. 100-%-Gutschein): Metadaten an der Session speichern
+  const piId = typeof session.payment_intent === "object" ? session.payment_intent?.id : session.payment_intent;
+  const store = (data) =>
+    piId ? stripe.paymentIntents.update(piId, { metadata: data }) : stripe.checkout.sessions.update(id, { metadata: data });
+  let pi = await store(metadata);
   let mailFehler = "";
-  if (wantsMail) {
+  const rateName = typeof session.shipping_cost?.shipping_rate === "object" ? session.shipping_cost.shipping_rate.display_name : "";
+  if (wantsMailFor(/abholung/i.test(rateName || ""))) {
     try {
       if (!mailAktiv()) throw new Error("In Netlify ist noch kein BREVO_API_KEY eingetragen.");
       const email = session.customer_details?.email;
@@ -602,11 +615,11 @@ async function updateOrder({ art, id, versendet, notiz, sendungsnummer, mail, ak
         kunde,
         abholung: /abholung/i.test(rate?.display_name || ""),
         sendungsnummer: pi.metadata.sendungsnummer,
-        nummer: pi.id.slice(-8).toUpperCase(),
+        nummer: (piId || id).slice(-8).toUpperCase(),
         positionen: mailPositions(lineItems.map((i) => ({ name: i.price?.product?.name || i.description, menge: i.quantity, meta: i.price?.product?.metadata || {} }))),
       });
       await sendMail({ to: email, name: kunde, ...mailContent });
-      pi = await stripe.paymentIntents.update(pi.id, { metadata: { versandmail: today() } });
+      pi = await store({ versandmail: today() });
     } catch (error) {
       mailFehler = error.message;
     }
