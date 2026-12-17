@@ -157,10 +157,12 @@ async function loadSessionOrders() {
           summe: session.amount_total,
           erstattet,
           positionen,
-          versendet: pi?.metadata?.versendet || "",
-          notiz: pi?.metadata?.notiz || "",
-          sendungsnummer: pi?.metadata?.sendungsnummer || "",
-          versandmail: pi?.metadata?.versandmail || "",
+          // Versandstatus am Zahlungsvorgang; kostenlose Bestellungen (z. B. 100-%-Gutschein) haben
+          // keinen, dort steht er an der Checkout-Session selbst
+          versendet: (pi || session).metadata?.versendet || "",
+          notiz: (pi || session).metadata?.notiz || "",
+          sendungsnummer: (pi || session).metadata?.sendungsnummer || "",
+          versandmail: (pi || session).metadata?.versandmail || "",
           stripeUrl: pi
             ? `https://dashboard.stripe.com/payments/${pi.id}`
             : `https://dashboard.stripe.com/checkout/sessions/${session.id}`,
@@ -585,8 +587,11 @@ async function updateOrder({ art, id, versendet, notiz, sendungsnummer, mail, ak
 
   if (!/^cs_[A-Za-z0-9_]+$/.test(id)) throw new Error("Ungültige Bestellung.");
   const session = await stripe.checkout.sessions.retrieve(id, { expand: ["shipping_cost.shipping_rate"] });
-  if (!session.payment_intent) throw new Error("Zu dieser Bestellung gibt es keinen Zahlungsvorgang.");
-  let pi = await stripe.paymentIntents.update(session.payment_intent, { metadata });
+  // Ohne Zahlungsvorgang (kostenlose Bestellung, z. B. 100-%-Gutschein): Metadaten an der Session speichern
+  const piId = typeof session.payment_intent === "object" ? session.payment_intent?.id : session.payment_intent;
+  const store = (data) =>
+    piId ? stripe.paymentIntents.update(piId, { metadata: data }) : stripe.checkout.sessions.update(id, { metadata: data });
+  let pi = await store(metadata);
   let mailFehler = "";
   if (wantsMail) {
     try {
@@ -602,11 +607,11 @@ async function updateOrder({ art, id, versendet, notiz, sendungsnummer, mail, ak
         kunde,
         abholung: /abholung/i.test(rate?.display_name || ""),
         sendungsnummer: pi.metadata.sendungsnummer,
-        nummer: pi.id.slice(-8).toUpperCase(),
+        nummer: (piId || id).slice(-8).toUpperCase(),
         positionen: mailPositions(lineItems.map((i) => ({ name: i.price?.product?.name || i.description, menge: i.quantity, meta: i.price?.product?.metadata || {} }))),
       });
       await sendMail({ to: email, name: kunde, ...mailContent });
-      pi = await stripe.paymentIntents.update(pi.id, { metadata: { versandmail: today() } });
+      pi = await store({ versandmail: today() });
     } catch (error) {
       mailFehler = error.message;
     }
