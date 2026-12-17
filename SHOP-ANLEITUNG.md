@@ -273,8 +273,12 @@ das Metadatum `spende_cent` (z. B. `260` = 2,60 €).
 
 Passwortgeschützte Seite fürs Team mit allen Bestellungen direkt aus Stripe:
 
-- Ansichten **Offen**, **Verschickt**, **Alle** und **Spenden**, dazu eine Suche (Name, Produkt,
-  Größe, Farbe, Nummer).
+- Unten drei Tabs: **Bestellungen**, **Bestand** und **Rechnung**, dazu oben rechts eine Suche
+  (Name, Produkt, Größe, Farbe, Nummer).
+- Unter **Bestellungen** schaltet ein Umschalter zwischen **Offen** und **Verschickt**. Bei „Offen“
+  wechselt der runde Knopf neben der Tab-Leiste zwischen **Bald raus** (nach Versandfrist),
+  **nach Datum** (neueste zuerst) und **nach Produkten** (was aus den offenen Bestellungen hergestellt
+  werden muss).
 - Jede Bestellung mit Lieferadresse (Kopier-Button), Positionen mit Größe/Farbe/Variante,
   Vorbestellungsdatum, Versandart (Abholungen sind markiert, Button „Als abgeholt markieren“) und Spende.
 - **Als verschickt markieren** und die **interne Notiz** (z. B. Sendungsnummer) werden in Stripe
@@ -285,6 +289,25 @@ Passwortgeschützte Seite fürs Team mit allen Bestellungen direkt aus Stripe:
 - **Spenden** listet alle Spenden aus dem Warenkorb mit Summe und Monatsübersicht.
 - Separat abgerechnete Bestellungen (in Stripe als Rechnung angelegt) erscheinen ebenfalls, ohne
   Aufschlüsselung nach Größe/Farbe.
+
+### Rechnung von Hand erstellen (Tab „Rechnung“)
+
+Für Verkäufe außerhalb des Shops (Büchertisch, Großbestellung, Auftrag):
+
+1. Kunde eintragen (Name oder Firma, optional E-Mail und Adresse – die Adresse steht auf der Rechnung).
+2. Positionen hinzufügen:
+   - **Shop-Produkt:** Produkt und Größe/Farbe/Variante wählen. Der Shoppreis wird vorgeschlagen und
+     kann z. B. für einen Sonderpreis geändert werden. Der **Bestand wird abgezogen**.
+   - **Freie Position:** beliebige Bezeichnung, Anzahl und Preis (z. B. Siebdruck-Auftrag, Versand).
+3. Zahlung (noch offen mit Zahlungsziel oder schon bezahlt) und Übergabe (wird verschickt, wird
+   abgeholt, schon übergeben) wählen, optional Text auf der Rechnung.
+4. **Rechnung erstellen** → danach **PDF herunterladen**. Optional schickt Stripe die Rechnung per E-Mail
+   mit Link zum Online-Bezahlen.
+
+Die Rechnung steht danach als Bestellung unter „Bestellungen“ (mit Positionen und Anzahl), zählt im
+Umsatz und in der Produktübersicht und hat einen Link **Rechnung als PDF**. Offene Rechnungen lassen
+sich dort **als bezahlt markieren** (Überweisung/bar, zählt dann auch in der EÜR) oder **stornieren**
+(Rechnung wird ungültig, Bestand zurückgebucht). Es gilt der Hinweis nach § 19 UStG wie im Shop.
 
 Einmalig einrichten: Netlify → **Project configuration → Environment variables** → Variable
 `BESTELLUNGEN_PASSWORT` mit dem Team-Passwort (Scope: Functions), danach neu deployen.

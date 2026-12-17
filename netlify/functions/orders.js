@@ -5,6 +5,8 @@
 //         mit { aktion: "urlaub", urlaub: [...] } geplante Urlaube speichern (Urlaubsmodus, netlify/lib/urlaub.js)
 // GET ?bestand=1 -> Bestandsliste aller Shop-Produkte; POST { aktion: "bestand", produktId, bestand, vorher }
 //         speichert das Metadatum "bestand" (Schreibweise wie in SHOP-ANLEITUNG.md, leer = unbegrenzt)
+// POST { aktion: "rechnung", ... } -> Rechnung von Hand anlegen (Tab „Rechnung“): Shop-Produkte (Bestand wird
+//         abgezogen, Preis darf abweichen) und freie Positionen; erscheint danach als Bestellung in der Übersicht
 // Zugriff nur mit dem Passwort aus der Netlify-Variable BESTELLUNGEN_PASSWORT (Header x-passwort).
 // Der Versandstatus steht in Stripe: bei Shop-Bestellungen am Zahlungsvorgang (PaymentIntent),
 // bei Rechnungen an der Rechnung, jeweils in den Metadaten "versendet" und "notiz".
@@ -221,6 +223,9 @@ async function loadInvoiceOrders() {
         versandart: inv.metadata?.barzahlung === "ja" ? "Abholung in Teningen – Barzahlung" : "",
         rabatt: inv.total_discount_amounts?.reduce((sum, d) => sum + d.amount, 0) || 0,
         abholung: inv.metadata?.abholung === "ja",
+        // In der Bestellübersicht von Hand angelegt (Tab „Rechnung“)
+        manuell: inv.metadata?.manuell === "ja",
+        pdf: inv.invoice_pdf || "",
         frist: "",
         spende: 0,
         summe: inv.total,
@@ -249,12 +254,22 @@ async function loadInvoiceOrders() {
     });
 }
 
-// Barzahlung bei Abholung: als bar bezahlt markieren oder stornieren (Bestand wird zurückgebucht)
+// Barzahlung bei Abholung: als bar bezahlt markieren oder stornieren (Bestand wird zurückgebucht).
+// Von Hand angelegte Rechnungen: als bezahlt markieren (Überweisung, bar) oder stornieren.
 async function cashAction(id, aktion) {
   if (!/^in_[A-Za-z0-9]+$/.test(id)) throw new Error("Ungültige Rechnung.");
   const inv = await stripe.invoices.retrieve(id);
-  if (inv.metadata?.barzahlung !== "ja") throw new Error("Das ist keine Barzahlungs-Bestellung.");
+  const cash = inv.metadata?.barzahlung === "ja";
+  const manual = inv.metadata?.manuell === "ja";
+  if (!cash && !manual) throw new Error("Diese Rechnung kann hier nicht geändert werden.");
+  if (aktion === "bar_bezahlt" && !cash) throw new Error("Das ist keine Barzahlungs-Bestellung.");
+  if (aktion === "bezahlt" && !manual) throw new Error("Diese Rechnung wurde nicht hier angelegt.");
   if (inv.status !== "open") throw new Error("Die Rechnung ist nicht mehr offen.");
+
+  if (aktion === "bezahlt") {
+    const paid = await stripe.invoices.pay(id, { paid_out_of_band: true });
+    return { bezahlt: paid.status === "paid" };
+  }
 
   if (aktion === "bar_bezahlt") {
     // Bar bezahlt heißt hier: bei der Abholung bezahlt, also auch gleich als abgeholt markieren
@@ -282,6 +297,185 @@ async function cashAction(id, aktion) {
   return { storniert: true };
 }
 
+// ---------- Rechnung von Hand anlegen (Tab „Rechnung“) ----------
+const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+const LAENDER = ["DE", "AT", "CH", "LU", "NL", "BE", "FR", "IT", "DK", "PL", "CZ"];
+
+// Positionen prüfen. Shop-Produkt: { art: "shop", produktId, groesse, farbe, variante, menge, preis }
+// Freie Position: { art: "frei", name, menge, preis }. Preise in Cent je Stück.
+async function checkInvoiceLines(list) {
+  if (!Array.isArray(list) || list.length === 0) throw new Error("Bitte mindestens eine Position eintragen.");
+  if (list.length > 50) throw new Error("Höchstens 50 Positionen.");
+  const lines = [];
+  for (const [index, raw] of list.entries()) {
+    const nr = `Position ${index + 1}`;
+    const menge = Number(raw?.menge);
+    const preis = Number(raw?.preis);
+    if (!Number.isInteger(menge) || menge < 1 || menge > 9999) throw new Error(`${nr}: Anzahl fehlt oder ist ungültig.`);
+    if (!Number.isInteger(preis) || preis < 0 || preis > 10000000) throw new Error(`${nr}: Preis fehlt oder ist ungültig.`);
+
+    if (raw.art === "frei") {
+      const name = text(raw.name, 200);
+      if (!name) throw new Error(`${nr}: Bitte eine Bezeichnung eintragen.`);
+      lines.push({ art: "frei", name, menge, preis });
+      continue;
+    }
+
+    if (!/^prod_[A-Za-z0-9]+$/.test(String(raw.produktId))) throw new Error(`${nr}: Bitte ein Produkt auswählen.`);
+    const product = await stripe.products.retrieve(raw.produktId, { expand: ["default_price"] });
+    if (!product.default_price || typeof product.default_price !== "object") throw new Error(`${nr}: Produkt hat keinen Preis.`);
+    const shop = toShopProduct(product);
+    const choice = { size: text(raw.groesse, 60), color: text(raw.farbe, 60), variant: text(raw.variante, 60) };
+    if (shop.sizes.length && !shop.sizes.includes(choice.size)) throw new Error(`${nr}: Bitte eine Größe wählen.`);
+    if (shop.colors.length && !shop.colors.some((c) => c.name === choice.color)) throw new Error(`${nr}: Bitte eine Farbe wählen.`);
+    if (shop.variants.length && !shop.variants.includes(choice.variant)) throw new Error(`${nr}: Bitte eine Variante wählen.`);
+    if (!shop.sizes.length) choice.size = "";
+    if (!shop.colors.length) choice.color = "";
+    if (!shop.variants.length) choice.variant = "";
+    const listenpreis =
+      shop.unitAmount +
+      (shop.surcharges.size[choice.size] || 0) +
+      (shop.surcharges.color[choice.color] || 0) +
+      (shop.surcharges.variant[choice.variant] || 0);
+    const options = [choice.size && `Größe ${choice.size}`, choice.color, choice.variant].filter(Boolean);
+    lines.push({ art: "shop", product, choice, menge, preis, listenpreis, name: [product.name, ...options].join(" · ") });
+  }
+  return lines;
+}
+
+async function createInvoice(body) {
+  const kunde = body.kunde || {};
+  const name = text(kunde.name, 80);
+  const email = text(kunde.email, 120);
+  if (name.length < 2) throw new Error("Bitte einen Namen oder eine Firma eintragen.");
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Die E-Mail-Adresse ist ungültig.");
+  const address = {
+    line1: text(kunde.strasse, 120),
+    line2: text(kunde.zusatz, 120),
+    postal_code: text(kunde.plz, 12),
+    city: text(kunde.ort, 80),
+    country: LAENDER.includes(kunde.land) ? kunde.land : "DE",
+  };
+  const hasAddress = Boolean(address.line1 || address.city);
+  const paid = body.zahlung === "bezahlt";
+  const days = Math.min(90, Math.max(1, Math.floor(Number(body.tage)) || 14));
+  const delivery = ["versand", "abholung", "uebergeben"].includes(body.lieferung) ? body.lieferung : "versand";
+  const memo = text(body.text, 500);
+  const wantsMail = Boolean(body.mail) && !paid;
+  if (wantsMail && !email) throw new Error("Für den Versand per E-Mail fehlt die E-Mail-Adresse.");
+
+  const lines = await checkInvoiceLines(body.positionen);
+
+  const customer = await stripe.customers.create({
+    name,
+    ...(email && { email }),
+    ...(hasAddress && { address }),
+    ...(hasAddress && delivery === "versand" && { shipping: { name, address } }),
+    preferred_locales: ["de"],
+    metadata: { quelle: "Bestellübersicht – Rechnung von Hand" },
+  });
+
+  let invoice = await stripe.invoices.create({
+    customer: customer.id,
+    collection_method: "send_invoice",
+    days_until_due: days,
+    auto_advance: false,
+    pending_invoice_items_behavior: "exclude",
+    ...(memo && { description: memo }),
+    footer: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet. Es gelten die AGB von handheldt (handheldt.de/agb.html).",
+    metadata: {
+      manuell: "ja",
+      ...(delivery !== "versand" && { abholung: "ja" }),
+    },
+  });
+
+  try {
+    for (const line of lines) {
+      if (line.art === "frei") {
+        await stripe.invoiceItems.create({
+          customer: customer.id,
+          invoice: invoice.id,
+          currency: "eur",
+          quantity: line.menge,
+          unit_amount_decimal: String(line.preis),
+          description: line.name,
+          metadata: { frei: "ja" },
+        });
+        continue;
+      }
+      await stripe.invoiceItems.create({
+        customer: customer.id,
+        invoice: invoice.id,
+        quantity: line.menge,
+        price_data: { currency: "eur", product: line.product.id, unit_amount: line.preis },
+        description: line.name,
+        metadata: {
+          product_id: line.product.id,
+          groesse: line.choice.size,
+          farbe: line.choice.color,
+          variante: line.choice.variant,
+          ...(line.preis !== line.listenpreis && { listenpreis: String(line.listenpreis) }),
+        },
+      });
+    }
+    invoice = await stripe.invoices.finalizeInvoice(invoice.id, { auto_advance: false });
+  } catch (error) {
+    // Halb angelegte Rechnung wieder entfernen, damit nichts Falsches in Stripe stehen bleibt
+    await stripe.invoices.del(invoice.id).catch(() => {});
+    throw error;
+  }
+
+  // Ab hier steht die Rechnung. Fehler danach nur melden, damit sie nicht doppelt angelegt wird.
+  const hinweise = [];
+  const shopLines = lines.filter((line) => line.art === "shop");
+  if (shopLines.length) {
+    try {
+      await changeStock(
+        stripe,
+        shopLines.map((line) => ({ productId: line.product.id, choice: line.choice, quantity: line.menge })),
+        -1,
+      );
+      await stripe.invoices.update(invoice.id, { metadata: { bestand_abgezogen: "ja" } });
+    } catch (error) {
+      console.error("Bestand konnte nicht abgezogen werden:", error);
+      hinweise.push("Bestand konnte nicht abgezogen werden, bitte im Tab „Bestand“ prüfen.");
+    }
+  }
+  if (delivery === "uebergeben") {
+    await stripe.invoices.update(invoice.id, { metadata: { versendet: today() } }).catch(() => hinweise.push("Konnte nicht als übergeben markiert werden."));
+  }
+  if (wantsMail) {
+    try {
+      await stripe.invoices.sendInvoice(invoice.id);
+    } catch (error) {
+      console.error("Rechnung konnte nicht verschickt werden:", error);
+      hinweise.push("Rechnung konnte nicht per E-Mail verschickt werden.");
+    }
+  }
+  if (paid) {
+    try {
+      invoice = await stripe.invoices.pay(invoice.id, { paid_out_of_band: true });
+    } catch (error) {
+      console.error("Rechnung konnte nicht als bezahlt markiert werden:", error);
+      hinweise.push("Konnte nicht als bezahlt markiert werden, bitte in der Bestellung nachholen.");
+    }
+  }
+  // PDF-Link ist erst nach dem Abschließen sicher da
+  if (!invoice.invoice_pdf) invoice = await stripe.invoices.retrieve(invoice.id).catch(() => invoice);
+
+  return {
+    id: invoice.id,
+    nummer: invoice.number || "",
+    summe: invoice.total,
+    bezahlt: invoice.status === "paid",
+    pdf: invoice.invoice_pdf || "",
+    link: invoice.hosted_invoice_url || "",
+    stripeUrl: `https://dashboard.stripe.com/invoices/${invoice.id}`,
+    mail: wantsMail && !hinweise.some((h) => h.includes("E-Mail")),
+    hinweise,
+  };
+}
+
 // Bestandsliste: alle aktiven Shop-Produkte mit Optionen und Bestand
 async function loadStockList() {
   const products = await stripe.products
@@ -300,6 +494,9 @@ async function loadStockList() {
         varianten: shop.variants,
         bestand: product.metadata?.bestand || "",
         stock: shop.stock,
+        // Für das Rechnungsformular: Preis je Stück in Cent und Aufpreise je Option
+        preis: shop.unitAmount,
+        aufpreise: shop.surcharges,
         vorbestellung: Boolean(shop.preorderDate),
         sort: shop.sort,
       };
@@ -349,7 +546,7 @@ const result = (meta) => ({
 });
 
 async function updateOrder({ art, id, versendet, notiz, sendungsnummer, mail, aktion }) {
-  if (aktion === "bar_bezahlt" || aktion === "stornieren") return cashAction(id, aktion);
+  if (["bar_bezahlt", "bezahlt", "stornieren"].includes(aktion)) return cashAction(id, aktion);
 
   const metadata = {};
   if (versendet !== undefined) metadata.versendet = versendet ? today() : "";
@@ -454,6 +651,7 @@ export const handler = async (event) => {
       const body = JSON.parse(event.body || "{}");
       if (body.aktion === "urlaub") return json(200, { urlaub: await saveUrlaub(stripe, body.urlaub) });
       if (body.aktion === "bestand") return json(200, await saveStock(body));
+      if (body.aktion === "rechnung") return json(200, await createInvoice(body));
       return json(200, await updateOrder(body));
     }
     return json(405, { error: "Methode nicht erlaubt." });
