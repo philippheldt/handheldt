@@ -348,21 +348,22 @@ Balance transactions, Checkout Sessions und Invoices.
 
 ### Bestand ansehen und anpassen
 
-Im Tab **Produkte** der Bestellübersicht stehen alle Shop-Produkte mit ihrem Bestand (Metadatum
-`bestand`, siehe „Bestand / Kontingente“). Ausverkaufte und fast ausverkaufte (≤ 2 Stück) stehen oben,
-Produkte ohne Bestand (unbegrenzt) eingeklappt darunter.
+Im Tab **Produkte** der Bestellübersicht stehen alle Shop-Produkte als Liste mit Preis und Bestand
+(Metadatum `bestand`, siehe „Bestand / Kontingente“). Ausverkaufte und fast ausverkaufte (≤ 2 Stück)
+stehen oben. Zum Ändern ein Produkt antippen, im Editor gibt es die Karte **Bestand**:
 
 - Mit **− / +** oder direkt eintippen, dann **Speichern**. Leeres Feld = diese Option ist unbegrenzt.
-- Über **Bestand** wählen, wie gezählt wird: unbegrenzt, insgesamt, je Größe, je Farbe, je Variante
+- Über **Zählen** wählen, wie gezählt wird: unbegrenzt, insgesamt, je Größe, je Farbe, je Variante
   oder je Kombination (z. B. Farbe + Größe). Die passenden Zeilen werden automatisch angelegt.
 - Hat sich der Bestand inzwischen geändert (z. B. weil gerade jemand bestellt hat), wird nichts
-  überschrieben: die Liste lädt neu, dann einfach nochmal anpassen.
+  überschrieben: der aktuelle Stand wird angezeigt, nochmal Speichern übernimmt deine Eingabe.
 
 ### Produkte anlegen, bearbeiten und archivieren
 
 Ebenfalls im Tab **Produkte**:
 
-- **+ Neues Produkt** oben legt ein Produkt an, der **Stift** an einem Produkt öffnet es zum Bearbeiten.
+- Das schwebende **+** unten rechts legt ein Produkt an, ein Produkt in der Liste antippen öffnet es zum Bearbeiten.
+  Das Hauptbild ändert der Stift am Bild.
 - Eingeben lassen sich Name, Beschreibung, Preis, Hauptbild, Größen, Farben (mit Farbwert) und
   Varianten jeweils mit optionalem Aufpreis, Kategorie, Lieferung, Vorbestellung, „Neu seit“,
   Größentabelle, Herstellungs-Hinweis, Bildordner, versandfrei, Gewicht und Dicke. Daraus werden die
@@ -373,7 +374,6 @@ Ebenfalls im Tab **Produkte**:
 - **Archivieren** nimmt das Produkt aus dem Shop. Archivierte Produkte stehen ganz unten unter
   „Archiviert, nicht im Shop“ und lassen sich dort mit **Wiederherstellen** zurückholen.
 - Änderungen sind wie bei Stripe nach etwa 5 Minuten im Shop sichtbar.
-- Der Bestand wird weiterhin über die Bestandszeilen der Karte gepflegt, nicht im Editor.
 
 ### Urlaub planen (Urlaubsmodus)
 
