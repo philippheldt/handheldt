@@ -6,7 +6,7 @@
 //         mit { aktion: "urlaub", urlaub: [...] } geplante Urlaube speichern (Urlaubsmodus, netlify/lib/urlaub.js)
 // GET ?bestand=1 -> Bestandsliste aller Shop-Produkte; POST { aktion: "bestand", produktId, bestand, vorher }
 //         speichert das Metadatum "bestand" (Schreibweise wie in SHOP-ANLEITUNG.md, leer = unbegrenzt)
-// POST { aktion: "produkt", produktId?, produkt } -> Produkt anlegen/bearbeiten (Tab „Produkte“),
+// POST { aktion: "produkt", produktId?, produkt, bestand?, vorher? } -> Produkt anlegen/bearbeiten (Tab „Produkte“),
 //      { aktion: "archivieren", produktId, aktiv }, { aktion: "bild", name, typ, daten } -> Hauptbild hochladen
 // POST { aktion: "rechnung", ... } -> Rechnung von Hand anlegen (Tab „Rechnung“): Shop-Produkte (Bestand wird
 //         abgezogen, Preis darf abweichen) und freie Positionen; erscheint danach als Bestellung in der Übersicht
@@ -551,8 +551,19 @@ function cleanProduct(raw) {
   return { name, beschreibung: text(raw?.beschreibung, 5000), preis, bild, metadata };
 }
 
-async function saveProduct({ produktId, produkt }) {
+// Bestand aus dem Editor (undefined = nicht ändern, "" = unbegrenzt)
+function cleanStock(bestand) {
+  if (bestand === undefined || bestand === null) return undefined;
+  const value = String(bestand).trim();
+  const parsed = parseStock(value);
+  if (value && !parsed) throw new Error("Bestand nicht lesbar. Beispiele: „20“ oder „S:5, M:3“.");
+  return parsed ? formatStock(parsed) : "";
+}
+
+async function saveProduct({ produktId, produkt, bestand, vorher }) {
   const data = cleanProduct(produkt);
+  const stock = cleanStock(bestand);
+  if (stock !== undefined) data.metadata.bestand = stock;
 
   if (!produktId) {
     // Neu: leere Metadaten gar nicht erst anlegen
@@ -571,6 +582,12 @@ async function saveProduct({ produktId, produkt }) {
   if (!/^prod_[A-Za-z0-9]+$/.test(String(produktId))) throw new Error("Ungültiges Produkt.");
   const product = await stripe.products.retrieve(produktId, { expand: ["default_price"] });
   if (!isShopPrice(product)) throw new Error("Dieses Produkt ist kein Shop-Produkt.");
+  // Bestand nur überschreiben, wenn er sich seit dem Öffnen nicht geändert hat (z. B. durch eine Bestellung)
+  if (stock !== undefined && vorher !== undefined && (product.metadata?.bestand || "") !== String(vorher)) {
+    const error = new Conflict("Der Bestand wurde inzwischen geändert (z. B. durch eine Bestellung). Bitte den Bestand prüfen und nochmal speichern.");
+    error.bestand = product.metadata?.bestand || "";
+    throw error;
+  }
 
   // Preise lassen sich in Stripe nicht ändern: neuen Preis anlegen, als Standard setzen, alten deaktivieren
   const oldPrice = product.default_price;

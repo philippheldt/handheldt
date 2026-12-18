@@ -362,7 +362,7 @@ Produkte ohne Bestand (unbegrenzt) eingeklappt darunter.
 
 Ebenfalls im Tab **Produkte**:
 
-- **+ Neues Produkt** oben legt ein Produkt an, der **Stift** an einem Produkt öffnet es zum Bearbeiten.
+- Das schwebende **+** unten rechts legt ein Produkt an, der **Stift** an einem Produkt öffnet es zum Bearbeiten.
 - Eingeben lassen sich Name, Beschreibung, Preis, Hauptbild, Größen, Farben (mit Farbwert) und
   Varianten jeweils mit optionalem Aufpreis, Kategorie, Lieferung, Vorbestellung, „Neu seit“,
   Größentabelle, Herstellungs-Hinweis, Bildordner, versandfrei, Gewicht und Dicke. Daraus werden die
@@ -373,7 +373,8 @@ Ebenfalls im Tab **Produkte**:
 - **Archivieren** nimmt das Produkt aus dem Shop. Archivierte Produkte stehen ganz unten unter
   „Archiviert, nicht im Shop“ und lassen sich dort mit **Wiederherstellen** zurückholen.
 - Änderungen sind wie bei Stripe nach etwa 5 Minuten im Shop sichtbar.
-- Der Bestand wird weiterhin über die Bestandszeilen der Karte gepflegt, nicht im Editor.
+- Der Bestand lässt sich im Editor (Karte „Bestand“) oder direkt in der Liste anpassen. Hat ihn
+  inzwischen eine Bestellung geändert, wird nichts überschrieben und der aktuelle Stand angezeigt.
 
 ### Urlaub planen (Urlaubsmodus)
 
