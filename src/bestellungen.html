@@ -252,6 +252,35 @@ select.field { appearance: auto; }
 .stock-head { display: flex; align-items: center; gap: 12px; }
 .stock-head img { width: 48px; height: 48px; object-fit: cover; border-radius: var(--standard-radius); background: var(--secondary-color); flex: none; }
 .stock-head h3 { flex: 1; min-width: 0; font-size: 1.05rem; }
+.stock-head .icon-button { width: 40px; height: 40px; margin: -6px -8px -6px 0; }
+.stock-head .icon-button svg { width: 20px; height: 20px; }
+/* ---------- Produkte bearbeiten ---------- */
+.stock-top { display: flex; justify-content: flex-end; margin-bottom: var(--gap-2); }
+.stock-top .btn { width: auto; }
+.archived { margin-top: var(--gap-2); }
+.archived > summary { cursor: pointer; padding: 12px 4px; color: var(--muted); font-weight: 600; }
+.archived-list { list-style: none; margin: var(--gap-1) 0 0; padding: 0; display: grid; gap: var(--gap-1); }
+.archived-list li { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-radius: var(--standard-radius); background: var(--frame); }
+.archived-list li > span { flex: 1; min-width: 0; }
+.archived-list .btn { width: auto; min-height: 40px; height: 40px; }
+.editor-head { display: flex; align-items: center; gap: 8px; }
+.editor-head h2 { flex: 1; }
+.opt-rows { display: grid; gap: var(--gap-1); }
+.opt-row { display: grid; grid-template-columns: minmax(0, 1fr) 7.5em 40px; gap: var(--gap-1); align-items: center; }
+.opt-row.color { grid-template-columns: 48px minmax(0, 1fr) 7.5em 40px; }
+.opt-row input[type="color"] { width: 48px; height: 48px; padding: 4px; border: 1px solid var(--line); border-radius: var(--standard-radius); background: var(--frame); }
+.opt-row .icon-button { width: 40px; height: 40px; }
+.opt-row .icon-button svg { width: 18px; height: 18px; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 0.3rem 0.75rem; border: 1px solid var(--line); border-radius: 2rem; background: var(--frame); font-size: 0.85rem; cursor: pointer; }
+.chip:hover { background: var(--hover); }
+.image-pick { display: flex; gap: var(--gap-2); align-items: center; }
+.image-pick img, .image-pick .placeholder { width: 96px; height: 96px; flex: none; object-fit: cover; border-radius: var(--standard-radius); background: var(--secondary-color); }
+.image-pick .placeholder { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 0.8rem; text-align: center; }
+.image-pick .stack-1 { flex: 1; min-width: 0; }
+.field-hint { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); }
+.btn.danger { background: transparent; border-color: var(--alert); color: var(--alert); }
+.btn.danger:hover { background: var(--alert-bg); }
 .stock-head .total { font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stock-rows { display: grid; }
 .stock-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
@@ -451,6 +480,7 @@ select.field { appearance: auto; }
 
     <section id="stock-view" hidden>
       <div id="stock"></div>
+      <form class="white-frame invoice" id="product-editor" novalidate hidden></form>
     </section>
 
     <section id="invoice-view" hidden>
@@ -547,9 +577,9 @@ select.field { appearance: auto; }
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
     <span>Bestellungen<span class="count" data-count="offen"></span></span>
   </button>
-  <button type="button" data-view="bestand" aria-pressed="false" title="Bestand: wie viel wir noch haben, anpassen">
+  <button type="button" data-view="bestand" aria-pressed="false" title="Produkte: anlegen, bearbeiten, archivieren und Bestand anpassen">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-8h10v8"/><path d="M7 17h10"/></svg>
-    <span>Bestand</span>
+    <span>Produkte</span>
   </button>
   <button type="button" data-view="rechnung" aria-pressed="false" title="Rechnung von Hand erstellen">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 12h7M9 16h5"/></svg>
@@ -1076,7 +1106,7 @@ select.field { appearance: auto; }
     // Filterknopf nur bei offenen Bestellungen (verschickte stehen immer nach Versanddatum)
     $("sort-toggle").hidden = !(ordersView && status === "offen");
     document.querySelectorAll("[data-status]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.status === status)));
-    document.querySelector(".topbar h1").textContent = view === "bestand" ? "Bestand" : view === "rechnung" ? "Rechnung erstellen" : "Bestellungen";
+    document.querySelector(".topbar h1").textContent = view === "bestand" ? "Produkte" : view === "rechnung" ? "Rechnung erstellen" : "Bestellungen";
     $("search-toggle").hidden = view === "rechnung";
     if (view === "bestand") return showStock();
     if (view === "rechnung") return showInvoice();
@@ -1301,7 +1331,7 @@ select.field { appearance: auto; }
     if (document.visibilityState !== "visible" || !pw || $("app").hidden) return;
     load();
     // Bestand frisch holen, solange nichts ungespeichert bearbeitet wird
-    if (view === "bestand" && ![...stockDrafts.values()].some((d) => d.dirty)) showStock(true);
+    if (view === "bestand" && !editing && ![...stockDrafts.values()].some((d) => d.dirty)) showStock(true);
   });
 
   // EÜR-Export: Excel-Datei für ein Kalenderjahr
@@ -1346,6 +1376,7 @@ select.field { appearance: auto; }
   });
   // ---------- Bestand (Metadatum "bestand" der Stripe-Produkte, siehe SHOP-ANLEITUNG.md) ----------
   let stockProducts = null;
+  let archivedProducts = [];
   // Je Produkt die aktuelle Bearbeitung: { mode, rows: [{ key, label, value }] }
   const stockDrafts = new Map();
   const LOW_STOCK = 2;
@@ -1361,6 +1392,7 @@ select.field { appearance: auto; }
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || "Fehler " + res.status);
         stockProducts = data.produkte;
+        archivedProducts = data.archiviert || [];
         stockDrafts.clear();
         return stockProducts;
       } finally {
@@ -1484,6 +1516,7 @@ select.field { appearance: auto; }
         <div class="stock-head">
           ${p.bild ? `<img src="${esc(p.bild)}" alt="" loading="lazy">` : ""}
           <h3>${esc(p.name)}</h3>
+          <button class="icon-button" type="button" data-edit-product aria-label="${esc(p.name)} bearbeiten" title="Bearbeiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
           <span class="total" title="${sum.open ? "Stück insgesamt, dazu Optionen ohne Begrenzung" : "Stück insgesamt"}">${sum.total == null ? "∞" : sum.total + (sum.open ? "+" : "")}</span>
         </div>
         ${pills ? `<div class="pills">${pills}</div>` : ""}
@@ -1509,15 +1542,20 @@ select.field { appearance: auto; }
     const rank = (p) => ({ out: 0, low: 1, "": 2 })[stockSummary(p).state] ?? 3;
     tracked.sort((a, b) => rank(a) - rank(b) || a.sort - b.sort || a.name.localeCompare(b.name, "de"));
     const free = list.filter((p) => !tracked.includes(p));
+    const top = `<div class="stock-top"><button class="btn" type="button" data-new-product>+ Neues Produkt</button></div>`;
+    const archived = (archivedProducts || []).filter((p) => !q || p.name.toLowerCase().includes(q));
+    const archivedHtml = archived.length ? `<details class="archived"${$("stock").querySelector(".archived")?.open || q ? " open" : ""}><summary>Archiviert, nicht im Shop (${archived.length})</summary>
+      <ul class="archived-list">${archived.map((p) => `<li><span>${esc(p.name)}<span class="small muted"> · ${euro(p.preis)}</span></span>
+        <button class="btn secondary" type="button" data-restore="${esc(p.id)}">Wiederherstellen</button></li>`).join("")}</ul></details>` : "";
     if (!list.length) {
-      $("stock").innerHTML = `<div class="white-frame empty"><h2>Keine Produkte gefunden.</h2></div>`;
+      $("stock").innerHTML = `${top}<div class="white-frame empty"><h2>Keine Produkte gefunden.</h2></div>${archivedHtml}`;
       return;
     }
     const openFree = $("stock").querySelector(".stock-unlimited")?.open || Boolean(q);
-    $("stock").innerHTML = `
+    $("stock").innerHTML = `${top}
       <div class="stock-list">${tracked.map(stockCard).join("") || `<div class="white-frame empty"><p class="muted">Noch bei keinem Produkt ist ein Bestand eingetragen.</p></div>`}</div>
       ${free.length ? `<details class="stock-unlimited"${openFree ? " open" : ""}><summary>Unbegrenzt, ohne Bestand (${free.length})</summary>
-        <div class="stock-list">${free.map(stockCard).join("")}</div></details>` : ""}`;
+        <div class="stock-list">${free.map(stockCard).join("")}</div></details>` : ""}${archivedHtml}`;
   }
 
   function stockTarget(event) {
@@ -1532,8 +1570,12 @@ select.field { appearance: auto; }
   }
 
   $("stock").addEventListener("click", async (event) => {
+    if (event.target.closest("[data-new-product]")) return openEditor(null);
+    const restore = event.target.closest("[data-restore]");
+    if (restore) return setArchived(archivedProducts.find((p) => p.id === restore.dataset.restore), true, restore);
     const { card, product, draft } = stockTarget(event);
     if (!card) return;
+    if (event.target.closest("[data-edit-product]")) return openEditor(product);
     const step = event.target.closest("[data-step]");
     if (step) {
       const i = Number(step.dataset.row);
@@ -1594,6 +1636,370 @@ select.field { appearance: auto; }
     draft.dirty = draftText(draft) !== draftText({ mode: detectMode(product), rows: stockRows(product, detectMode(product), product.stock) }) || (draft.mode === "keiner" && Boolean(product.bestand));
     renderStock();
   });
+
+  // ---------- Produkte anlegen und bearbeiten (Tab „Produkte“) ----------
+  // Felder wie in SHOP-ANLEITUNG.md; die Schreibweise der Metadaten (z. B. "S, M, XXL:+2") baut das Formular.
+  let editing = null; // { id, d: Entwurf } oder null
+  let imageFolders = null;
+  let sizeCharts = null;
+  const SIZE_PRESETS = [["S", "M", "L", "XL"], ["XS", "S", "M", "L", "XL", "XXL"], ["S", "M", "L", "XL", "XXL", "3XL"]];
+  const X_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+
+  // Wie parseList in netlify/lib/catalog.js: Dezimalkomma in Aufpreisen trennt nicht
+  const metaList = (value) => String(value || "").replace(/(\+\s*\d+),(\d{1,2})/g, "$1.$2").split(",").map((x) => x.trim()).filter(Boolean);
+  const surchargeOf = (parts) => {
+    const hit = parts.map((x) => x.match(/^\+\s*(\d+(?:[.,]\d{1,2})?)\s*€?$/)).find(Boolean);
+    return hit ? euroInput(Math.round(parseFloat(hit[1].replace(",", ".")) * 100)) : "";
+  };
+  const toIso = (value) => {
+    const t = String(value || "").trim();
+    const de = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+    if (de) return `${de[3]}-${de[2].padStart(2, "0")}-${de[1].padStart(2, "0")}`;
+    return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : "";
+  };
+
+  function draftFromProduct(p) {
+    const m = p?.meta || {};
+    const opts = (value) => metaList(value).map((entry) => {
+      const [name, ...rest] = entry.split(":").map((x) => x.trim());
+      return { name, plus: surchargeOf(rest) };
+    });
+    const pre = metaList(m.vorbestellung).map(toIso).filter(Boolean);
+    const herstellung = (m.herstellung || "").trim();
+    return {
+      name: p?.name || "",
+      beschreibung: p?.beschreibung || "",
+      preis: p ? euroInput(p.preis) : "",
+      bild: p?.bild || "",
+      groessen: opts(m.groessen),
+      farben: metaList(m.farben).map((entry) => {
+        const [name, ...rest] = entry.split(":").map((x) => x.trim());
+        return { name, hex: rest.find((x) => /^#[0-9a-f]{6}$/i.test(x)) || "#cccccc", plus: surchargeOf(rest) };
+      }),
+      varianten: opts(m.varianten),
+      kategorie: m.kategorie || "",
+      lager: (m.lager || "ja").toLowerCase() === "nein" ? "nein" : "ja",
+      versandfrei: (m.versandfrei || "").toLowerCase() === "ja",
+      vorBis: pre.length >= 2 ? pre[0] : "",
+      vorVersand: pre.length >= 2 ? pre[1] : pre[0] || "",
+      herstellungArt: !herstellung ? "" : herstellung.toLowerCase() === "nein" ? "nein" : "text",
+      herstellungText: herstellung.toLowerCase() === "nein" ? "" : herstellung,
+      groessentabelle: (m.groessentabelle || "").toLowerCase(),
+      bildordner: m.bildordner || "",
+      sortierung: m.sortierung || "",
+      neu_seit: toIso(m.neu_seit),
+      gewicht: m.gewicht || "",
+      dicke: m.dicke || "",
+    };
+  }
+
+  // Entwurf -> Metadaten in der Schreibweise aus SHOP-ANLEITUNG.md (leer = Metadatum löschen)
+  function metaFromDraft(d) {
+    const plus = (value) => {
+      const cents = centsOf(value);
+      return cents ? `:+${euroInput(cents).replace(/,00$/, "")}` : "";
+    };
+    const list = (rows) => rows.filter((r) => r.name.trim()).map((r) => `${r.name.trim()}${plus(r.plus)}`).join(", ");
+    return {
+      groessen: list(d.groessen),
+      farben: d.farben.filter((r) => r.name.trim()).map((r) => `${r.name.trim()}:${r.hex}${plus(r.plus)}`).join(", "),
+      varianten: list(d.varianten),
+      kategorie: metaList(d.kategorie).join(", "),
+      lager: d.lager === "nein" ? "nein" : "",
+      versandfrei: d.versandfrei ? "ja" : "",
+      vorbestellung: d.vorVersand ? (d.vorBis ? `${d.vorBis}, ${d.vorVersand}` : d.vorVersand) : "",
+      herstellung: d.herstellungArt === "nein" ? "nein" : d.herstellungArt === "text" ? d.herstellungText.trim() : "",
+      groessentabelle: d.groessentabelle,
+      bildordner: d.bildordner,
+      sortierung: String(d.sortierung).trim(),
+      neu_seit: d.neu_seit,
+      gewicht: String(d.gewicht).trim().replace(",", "."),
+      dicke: String(d.dicke).trim().replace(",", "."),
+    };
+  }
+
+  function draftError(d) {
+    if (d.name.trim().length < 2) return "Bitte einen Produktnamen eintragen.";
+    const cents = centsOf(d.preis);
+    if (cents === null || cents < 50) return "Bitte einen Preis ab 0,50 € eintragen, z. B. 24,90.";
+    for (const [label, rows] of [["Größe", d.groessen], ["Farbe", d.farben], ["Variante", d.varianten]]) {
+      const names = rows.map((r) => r.name.trim()).filter(Boolean);
+      if (names.some((n) => /[,:/]/.test(n))) return `${label}: Namen bitte ohne Komma, Doppelpunkt und Schrägstrich.`;
+      if (new Set(names.map((n) => n.toLowerCase())).size !== names.length) return `${label}: Jeder Name nur einmal.`;
+      if (rows.some((r) => r.name.trim() && r.plus && centsOf(r.plus) === null)) return `${label}: Aufpreis bitte als Zahl, z. B. 2,50.`;
+    }
+    if (d.vorBis && !d.vorVersand) return "Vorbestellung: Bitte auch das Versanddatum eintragen.";
+    if (d.vorBis && d.vorBis > d.vorVersand) return "Vorbestellung: „Bestellbar bis“ muss vor dem Versanddatum liegen.";
+    if (d.herstellungArt === "text" && !d.herstellungText.trim()) return "Bitte den Herstellungs-Hinweis eintragen.";
+    for (const [label, value] of [["Gewicht", d.gewicht], ["Dicke", d.dicke], ["Sortierung", d.sortierung]]) {
+      if (String(value).trim() && !/^\d+([.,]\d+)?$/.test(String(value).trim())) return `${label} bitte als Zahl.`;
+    }
+    const meta = metaFromDraft(d);
+    const long = Object.entries(meta).find(([, v]) => v.length > 500);
+    if (long) return `Zu viele Einträge bei ${long[0]} (Stripe erlaubt 500 Zeichen).`;
+    return "";
+  }
+
+  async function loadEditorLists() {
+    const get = (url) => fetch(url).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+    if (!imageFolders) imageFolders = Object.keys(await get("/produktbilder.json")).sort();
+    if (!sizeCharts) sizeCharts = Object.keys(await get("/groessentabellen.json"));
+  }
+
+  function openEditor(product) {
+    editing = { id: product?.id || null, d: draftFromProduct(product), uploading: false };
+    $("stock").hidden = true;
+    $("product-editor").hidden = false;
+    renderEditor();
+    window.scrollTo({ top: 0 });
+    loadEditorLists().then(() => editing && renderEditor());
+  }
+  function closeEditor() {
+    editing = null;
+    $("product-editor").hidden = true;
+    $("product-editor").innerHTML = "";
+    $("stock").hidden = false;
+    renderStock();
+  }
+
+  const fieldRow = (id, label, input, hint = "") => `<div><label for="${id}">${label}</label>${input}${hint ? `<p class="field-hint">${hint}</p>` : ""}</div>`;
+  const val = (key) => esc(editing.d[key]);
+
+  function optionRows(key, label, withColor) {
+    const rows = editing.d[key];
+    return `<div class="opt-rows">${rows.map((r, i) => `
+      <div class="opt-row${withColor ? " color" : ""}">
+        ${withColor ? `<input type="color" data-opt="${key}" data-i="${i}" data-k="hex" value="${esc(r.hex)}" aria-label="Farbcode">` : ""}
+        <input class="field" type="text" data-opt="${key}" data-i="${i}" data-k="name" value="${esc(r.name)}" placeholder="${label}" aria-label="${label} ${i + 1}">
+        <input class="field num" type="text" inputmode="decimal" data-opt="${key}" data-i="${i}" data-k="plus" value="${esc(r.plus)}" placeholder="+ € (opt.)" aria-label="Aufpreis">
+        <button class="icon-button" type="button" data-opt-remove="${key}" data-i="${i}" aria-label="${label} entfernen" title="Entfernen">${X_ICON}</button>
+      </div>`).join("")}
+      <div class="chip-row">
+        <button class="chip" type="button" data-opt-add="${key}">+ ${label}</button>
+        ${key === "groessen" ? SIZE_PRESETS.map((set, i) => `<button class="chip" type="button" data-size-preset="${i}">${set[0]}–${set[set.length - 1]}</button>`).join("") : ""}
+      </div></div>`;
+  }
+
+  function renderEditor() {
+    const d = editing.d;
+    const isNew = !editing.id;
+    const categories = [...new Set([...(stockProducts || []), ...(archivedProducts || [])].flatMap((p) => metaList(p.meta?.kategorie)))].sort((a, b) => a.localeCompare(b, "de"));
+    const folders = [...new Set([...(imageFolders || []), d.bildordner].filter(Boolean))];
+    const charts = [...new Set([...(sizeCharts || ["hoodie", "sweater", "tshirt"]), d.groessentabelle].filter(Boolean))];
+    $("product-editor").innerHTML = `
+      <div class="editor-head">
+        <button class="icon-button" type="button" data-editor-close aria-label="Zurück" title="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h2>${isNew ? "Neues Produkt" : esc(d.name || "Produkt bearbeiten")}</h2>
+      </div>
+      <section>
+        <div class="form-grid">
+          ${fieldRow("pe-name", "Name", `<input class="field" id="pe-name" data-f="name" type="text" maxlength="250" value="${val("name")}">`)}
+          ${fieldRow("pe-desc", "Beschreibung", `<textarea class="field" id="pe-desc" data-f="beschreibung" maxlength="5000" rows="5">${val("beschreibung")}</textarea>`)}
+          <div class="w3">${fieldRow("pe-price", "Preis", `<input class="field num" id="pe-price" data-f="preis" type="text" inputmode="decimal" placeholder="24,90" value="${val("preis")}">`, isNew ? "" : "Neuer Preis = neuer Standardpreis in Stripe.")}</div>
+          <div class="w3">${fieldRow("pe-sort", "Sortierung (optional)", `<input class="field num" id="pe-sort" data-f="sortierung" type="text" inputmode="numeric" placeholder="999" value="${val("sortierung")}">`, "Kleiner = weiter vorne.")}</div>
+        </div>
+      </section>
+      <section>
+        <h2>Hauptbild</h2>
+        <div class="image-pick">
+          ${d.bild ? `<img src="${esc(d.bild)}" alt="">` : `<div class="placeholder">Kein Bild</div>`}
+          <div class="stack-1">
+            <label class="btn secondary" for="pe-file">${editing.uploading ? "Wird hochgeladen …" : d.bild ? "Anderes Bild wählen" : "Bild wählen"}</label>
+            <input id="pe-file" type="file" accept="image/jpeg,image/png,image/webp" hidden ${editing.uploading ? "disabled" : ""}>
+            ${d.bild ? `<button class="icon-link" type="button" data-image-remove>Bild entfernen</button>` : ""}
+          </div>
+        </div>
+        <p class="field-hint">Weitere Bilder kommen weiter über GitHub in einen Bildordner (siehe unten).</p>
+      </section>
+      <section>
+        <h2>Auswahl</h2>
+        <div><label>Größen</label>${optionRows("groessen", "Größe", false)}</div>
+        <div><label>Farben</label>${optionRows("farben", "Farbe", true)}</div>
+        <div><label>Varianten</label>${optionRows("varianten", "Variante", false)}</div>
+        <p class="field-hint">Aufpreis nur, wenn diese Auswahl mehr kostet. Bestand je Größe/Farbe stellst du danach in der Produktliste ein.${isNew ? "" : " Umbenannte Optionen verlieren ihren Bestand-Eintrag."}</p>
+      </section>
+      <section>
+        <h2>Shop</h2>
+        <div class="form-grid">
+          ${fieldRow("pe-cat", "Kategorie", `<input class="field" id="pe-cat" data-f="kategorie" type="text" list="pe-cats" value="${val("kategorie")}" placeholder="z. B. Postkarten"><datalist id="pe-cats">${categories.map((c) => `<option value="${esc(c)}">`).join("")}</datalist>`, "Mehrere mit Komma. Vorhanden: " + (esc(categories.join(", ")) || "–"))}
+          ${fieldRow("pe-lager", "Lieferung", `<select class="field" id="pe-lager" data-f="lager"><option value="ja"${d.lager === "ja" ? " selected" : ""}>Vorrätig (5 Werktage)</option><option value="nein"${d.lager === "nein" ? " selected" : ""}>Wird nach Bestellung gefertigt (14 Tage)</option></select>`)}
+          <div class="w3">${fieldRow("pe-pre", "Vorbestellung: Versand ab", `<input class="field" id="pe-pre" data-f="vorVersand" type="date" value="${val("vorVersand")}">`)}</div>
+          <div class="w3">${fieldRow("pe-until", "Bestellbar bis (optional)", `<input class="field" id="pe-until" data-f="vorBis" type="date" value="${val("vorBis")}">`, "Danach ist es offline.")}</div>
+          <div class="w3">${fieldRow("pe-new", "Neu seit (optional)", `<input class="field" id="pe-new" data-f="neu_seit" type="date" value="${val("neu_seit")}">`)}</div>
+          <div class="w3">${fieldRow("pe-chart", "Größentabelle", `<select class="field" id="pe-chart" data-f="groessentabelle"><option value="">keine</option>${charts.map((c) => `<option${c === d.groessentabelle ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>`)}</div>
+          ${fieldRow("pe-made", "Herstellungs-Hinweis", `<select class="field" id="pe-made" data-f="herstellungArt"><option value=""${d.herstellungArt === "" ? " selected" : ""}>Von Hand im Siebdruck (Standard)</option><option value="text"${d.herstellungArt === "text" ? " selected" : ""}>Eigener Text</option><option value="nein"${d.herstellungArt === "nein" ? " selected" : ""}>Ausblenden</option></select>`)}
+          ${d.herstellungArt === "text" ? fieldRow("pe-made-text", "Eigener Hinweis", `<input class="field" id="pe-made-text" data-f="herstellungText" type="text" maxlength="200" value="${val("herstellungText")}" placeholder="z. B. Im Digitaldruck gedruckt">`) : ""}
+          ${fieldRow("pe-folder", "Bildordner (weitere Bilder)", `<select class="field" id="pe-folder" data-f="bildordner"><option value="">keiner</option>${folders.map((f) => `<option${f === d.bildordner ? " selected" : ""}>${esc(f)}</option>`).join("")}</select>`, "Ordner aus src/img/produkte/ auf GitHub.")}
+        </div>
+        <label class="check"><input type="checkbox" data-f="versandfrei"${d.versandfrei ? " checked" : ""}><span><strong>Versandfrei</strong><small>z. B. Postkarten: allein bestellt kostenlos per Post</small></span></label>
+      </section>
+      <section>
+        <h2>Versand</h2>
+        <div class="form-grid">
+          <div class="w3">${fieldRow("pe-g", "Gewicht je Stück (g)", `<input class="field num" id="pe-g" data-f="gewicht" type="text" inputmode="decimal" value="${val("gewicht")}">`)}</div>
+          <div class="w3">${fieldRow("pe-mm", "Dicke je Stück (mm)", `<input class="field num" id="pe-mm" data-f="dicke" type="text" inputmode="decimal" value="${val("dicke")}">`)}</div>
+        </div>
+        <p class="field-hint">Versandfertig gefaltet, für den Versandvorschlag. Leer = Schätzung.</p>
+      </section>
+      <div class="stack-1">
+        <button class="btn" type="submit" id="pe-save">${isNew ? "Produkt anlegen" : "Speichern"}</button>
+        <button class="btn secondary" type="button" data-editor-close>Abbrechen</button>
+        ${isNew ? "" : `<button class="btn danger" type="button" data-archive>Archivieren (aus dem Shop nehmen)</button>`}
+        <p class="small error" id="pe-error" role="alert" hidden></p>
+      </div>`;
+  }
+
+  // Eingaben in den Entwurf übernehmen (ohne neu zu zeichnen, damit der Fokus bleibt)
+  $("product-editor").addEventListener("input", (event) => {
+    if (!editing) return;
+    const el = event.target;
+    if (el.dataset.opt) editing.d[el.dataset.opt][Number(el.dataset.i)][el.dataset.k] = el.value;
+    else if (el.dataset.f && el.type !== "checkbox") editing.d[el.dataset.f] = el.value;
+  });
+  $("product-editor").addEventListener("change", async (event) => {
+    if (!editing) return;
+    const el = event.target;
+    if (el.dataset.f === "versandfrei") editing.d.versandfrei = el.checked;
+    if (el.dataset.f === "herstellungArt") renderEditor();
+    if (el.id === "pe-file" && el.files[0]) uploadProductImage(el.files[0]);
+  });
+  $("product-editor").addEventListener("click", (event) => {
+    if (!editing) return;
+    const t = event.target;
+    if (t.closest("[data-editor-close]")) return closeEditor();
+    const add = t.closest("[data-opt-add]");
+    if (add) {
+      const key = add.dataset.optAdd;
+      editing.d[key].push(key === "farben" ? { name: "", hex: "#cccccc", plus: "" } : { name: "", plus: "" });
+      renderEditor();
+      const inputs = $("product-editor").querySelectorAll(`input[data-opt="${key}"][data-k="name"]`);
+      inputs[inputs.length - 1]?.focus();
+      return;
+    }
+    const remove = t.closest("[data-opt-remove]");
+    if (remove) {
+      editing.d[remove.dataset.optRemove].splice(Number(remove.dataset.i), 1);
+      return renderEditor();
+    }
+    const preset = t.closest("[data-size-preset]");
+    if (preset) {
+      editing.d.groessen = SIZE_PRESETS[Number(preset.dataset.sizePreset)].map((name) => ({ name, plus: editing.d.groessen.find((r) => r.name === name)?.plus || "" }));
+      return renderEditor();
+    }
+    if (t.closest("[data-image-remove]")) {
+      editing.d.bild = "";
+      return renderEditor();
+    }
+    if (t.closest("[data-archive]")) setArchived(stockProducts.find((p) => p.id === editing.id), false, t.closest("[data-archive]"));
+  });
+
+  function editorError(message) {
+    const el = $("pe-error");
+    if (!el) return;
+    el.hidden = !message;
+    el.textContent = message || "";
+  }
+
+  $("product-editor").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!editing || editing.uploading) return;
+    const error = draftError(editing.d);
+    if (error) return editorError(error);
+    editorError("");
+    const button = $("pe-save");
+    button.disabled = true;
+    const id = editing.id;
+    try {
+      const d = editing.d;
+      const result = await api("POST", {
+        aktion: "produkt",
+        produktId: id,
+        produkt: { name: d.name.trim(), beschreibung: d.beschreibung.trim(), preis: centsOf(d.preis), bild: d.bild, meta: metaFromDraft(d) },
+      });
+      if (id) stockProducts = stockProducts.map((p) => (p.id === id ? result.produkt : p));
+      else stockProducts = [...stockProducts, result.produkt];
+      stockDrafts.delete(result.produkt.id);
+      closeEditor();
+      toast(id ? "Gespeichert – im Shop in ca. 5 Minuten sichtbar" : "Angelegt – im Shop in ca. 5 Minuten sichtbar");
+    } catch (err) {
+      button.disabled = false;
+      editorError("Nicht gespeichert: " + err.message);
+    }
+  });
+
+  // Archivieren (aus dem Shop nehmen) bzw. wiederherstellen
+  async function setArchived(product, aktiv, button) {
+    if (!product) return;
+    if (!aktiv && !confirm(`„${product.name}“ archivieren? Es verschwindet in ca. 5 Minuten aus dem Shop und lässt sich unten unter „Archiviert“ wiederherstellen.`)) return;
+    if (button) button.disabled = true;
+    try {
+      const result = await api("POST", { aktion: "archivieren", produktId: product.id, aktiv });
+      if (aktiv) {
+        archivedProducts = archivedProducts.filter((p) => p.id !== product.id);
+        stockProducts = [...stockProducts, result.produkt].sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name, "de"));
+      } else {
+        stockProducts = stockProducts.filter((p) => p.id !== product.id);
+        archivedProducts = [...archivedProducts, result.produkt].sort((a, b) => a.name.localeCompare(b.name, "de"));
+      }
+      if (editing) closeEditor(); else renderStock();
+      toast(aktiv ? "Wiederhergestellt – im Shop in ca. 5 Minuten sichtbar" : "Archiviert");
+    } catch (err) {
+      if (button) button.disabled = false;
+      toast("Nicht gespeichert: " + err.message);
+    }
+  }
+
+  // Bild im Browser verkleinern (max. 1600 px, JPEG unter ca. 450 KB), dann zu Stripe hochladen
+  async function shrinkImage(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("Bild konnte nicht gelesen werden."));
+        el.src = url;
+      });
+      let scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      for (let round = 0; round < 6; round++) {
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff"; // durchsichtige PNGs auf Weiß
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        for (const quality of [0.86, 0.78, 0.7]) {
+          const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+          if (blob && blob.size <= 450 * 1024) return blob;
+        }
+        scale *= 0.8;
+      }
+      throw new Error("Bild lässt sich nicht klein genug machen.");
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  async function uploadProductImage(file) {
+    editing.uploading = true;
+    renderEditor();
+    try {
+      const blob = await shrinkImage(file);
+      const daten = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(",")[1]);
+        reader.readAsDataURL(blob);
+      });
+      const result = await api("POST", { aktion: "bild", name: file.name.replace(/\.[^.]+$/, "") + ".jpg", typ: "image/jpeg", daten });
+      if (editing) editing.d.bild = result.url;
+    } catch (err) {
+      toast("Bild nicht hochgeladen: " + err.message);
+    } finally {
+      if (editing) {
+        editing.uploading = false;
+        renderEditor();
+      }
+    }
+  }
 
   // ---------- Rechnung von Hand (Tab „Rechnung“) ----------
   // Positionen: { art: "shop", produktId, groesse, farbe, variante, menge, preis, preisGeaendert }

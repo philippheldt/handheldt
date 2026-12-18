@@ -6,6 +6,9 @@ dafür nichts geändert werden.
 
 ## Neues Produkt anlegen
 
+Am einfachsten in der Bestellübersicht im Tab **Produkte** (siehe „Produkte anlegen, bearbeiten
+und archivieren“) – dort gibt es für alle Felder unten eigene Eingaben. Alternativ direkt in Stripe:
+
 Stripe-Dashboard → **Produktkatalog** → **Produkt hinzufügen**
 
 | Feld in Stripe | Wird im Shop angezeigt als |
@@ -100,7 +103,7 @@ Mit dem Metadatum `bestand` legt ihr fest, wie viele Stück verkauft werden kön
 - Ab 5 Stück oder weniger steht „Nur noch X Stück verfügbar“ auf der Produktseite.
 - Optionen mit 0 sind durchgestrichen bzw. ausgegraut und nicht wählbar. Ist alles bei 0, ist
   das Produkt automatisch aus dem Shop raus (Übersicht, Startseite, Vorschläge, Kasse). In der
-  Bestellübersicht unter **Bestand** steht es weiter; sobald es wieder Bestand hat, ist es zurück.
+  Bestellübersicht unter **Produkte** steht es weiter; sobald es wieder Bestand hat, ist es zurück.
 - In den Warenkorb passt höchstens der verfügbare Bestand; vor der Kasse wird noch einmal
   geprüft.
 - Nach jeder bezahlten Bestellung zieht die Website die gekauften Stück automatisch vom
@@ -209,7 +212,8 @@ spätesten Versanddatum verschickt (so steht es auch in den AGB). Die Tage zähl
 
 ## Produkt aus dem Shop nehmen
 
-Produkt in Stripe **archivieren**. Es verschwindet aus dem Shop und wird auch aus
+Produkt in Stripe oder in der Bestellübersicht (Tab **Produkte** → Stift → **Archivieren**)
+**archivieren**. Es verschwindet aus dem Shop und wird auch aus
 Warenkörben entfernt, in denen es noch liegt.
 
 Sind keine aktiven Produkte vorhanden, zeigt der Shop automatisch den Hinweis
@@ -217,7 +221,9 @@ Sind keine aktiven Produkte vorhanden, zeigt der Shop automatisch den Hinweis
 
 ## Preis ändern
 
-Beim Produkt einen neuen Preis anlegen und als **Standardpreis** festlegen. Abgerechnet
+In der Bestellübersicht einfach den Preis im Produkt ändern – der neue Preis wird automatisch
+angelegt und der alte deaktiviert. In Stripe: beim Produkt einen neuen Preis anlegen und als
+**Standardpreis** festlegen. Abgerechnet
 wird immer der aktuelle Standardpreis aus Stripe.
 
 Achtung bei Rabatten: Wenn du einen Preis senkst und den alten Preis irgendwo
@@ -273,7 +279,7 @@ das Metadatum `spende_cent` (z. B. `260` = 2,60 €).
 
 Passwortgeschützte Seite fürs Team mit allen Bestellungen direkt aus Stripe:
 
-- Unten drei Tabs: **Bestellungen**, **Bestand** und **Rechnung**, dazu oben rechts eine Suche
+- Unten drei Tabs: **Bestellungen**, **Produkte** und **Rechnung**, dazu oben rechts eine Suche
   (Name, Produkt, Größe, Farbe, Nummer).
 - Unter **Bestellungen** schaltet ein Umschalter zwischen **Offen** und **Verschickt**. Bei „Offen“
   wechselt der runde Knopf neben der Tab-Leiste zwischen **Bald raus** (nach Versandfrist),
@@ -342,7 +348,7 @@ Balance transactions, Checkout Sessions und Invoices.
 
 ### Bestand ansehen und anpassen
 
-Im Tab **Bestand** der Bestellübersicht stehen alle Shop-Produkte mit ihrem Bestand (Metadatum
+Im Tab **Produkte** der Bestellübersicht stehen alle Shop-Produkte mit ihrem Bestand (Metadatum
 `bestand`, siehe „Bestand / Kontingente“). Ausverkaufte und fast ausverkaufte (≤ 2 Stück) stehen oben,
 Produkte ohne Bestand (unbegrenzt) eingeklappt darunter.
 
@@ -351,6 +357,23 @@ Produkte ohne Bestand (unbegrenzt) eingeklappt darunter.
   oder je Kombination (z. B. Farbe + Größe). Die passenden Zeilen werden automatisch angelegt.
 - Hat sich der Bestand inzwischen geändert (z. B. weil gerade jemand bestellt hat), wird nichts
   überschrieben: die Liste lädt neu, dann einfach nochmal anpassen.
+
+### Produkte anlegen, bearbeiten und archivieren
+
+Ebenfalls im Tab **Produkte**:
+
+- **+ Neues Produkt** oben legt ein Produkt an, der **Stift** an einem Produkt öffnet es zum Bearbeiten.
+- Eingeben lassen sich Name, Beschreibung, Preis, Hauptbild, Größen, Farben (mit Farbwert) und
+  Varianten jeweils mit optionalem Aufpreis, Kategorie, Lieferung, Vorbestellung, „Neu seit“,
+  Größentabelle, Herstellungs-Hinweis, Bildordner, versandfrei, Gewicht und Dicke. Daraus werden die
+  Metadaten von oben geschrieben; leere Felder werden in Stripe gelöscht.
+- **Hauptbild**: Foto auswählen, es wird verkleinert und bei Stripe hochgeladen. Weitere Bilder
+  kommen wie bisher über einen Bildordner auf GitHub (siehe „Mehr als ein Bild pro Produkt“) –
+  im Editor nur den vorhandenen Ordner auswählen.
+- **Archivieren** nimmt das Produkt aus dem Shop. Archivierte Produkte stehen ganz unten unter
+  „Archiviert, nicht im Shop“ und lassen sich dort mit **Wiederherstellen** zurückholen.
+- Änderungen sind wie bei Stripe nach etwa 5 Minuten im Shop sichtbar.
+- Der Bestand wird weiterhin über die Bestandszeilen der Karte gepflegt, nicht im Editor.
 
 ### Urlaub planen (Urlaubsmodus)
 
