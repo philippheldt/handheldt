@@ -1887,7 +1887,7 @@ select.field { appearance: auto; }
       a.land && a.land !== "DE" ? (LAENDER[a.land] || a.land).toUpperCase() : "",
     ].filter(Boolean);
     const inhalt = o.positionen.map((p) => `${p.menge}× ${p.name}${optionsOf(p).length ? ` (${optionsOf(p).join(", ").replace(/Größe /g, "")})` : ""}`).join(", ");
-    return { empfaenger, versandart: o.versandvorschlag?.art || "", nummer: o.nummer, inhalt };
+    return { empfaenger, versandart: o.versandvorschlag?.art || "", inland: !a.land || a.land === "DE", nummer: o.nummer, inhalt };
   }
   function downloadLabels(list, filename) {
     if (!window.handheldtLabels) return toast("Label-Funktion nicht geladen, bitte Seite neu laden");
