@@ -1900,12 +1900,15 @@ select.field { appearance: auto; }
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
-  // Alle offenen Versand-Bestellungen der aktuellen Liste (Suche gilt mit), in Listenreihenfolge
-  const labelOrders = () => visibleOrders().filter(needsLabel);
+  // Alle offenen Versand-Bestellungen der aktuellen Liste (Suche gilt mit), in Listenreihenfolge.
+  // Ohne DHL-Päckchen und -Pakete: deren Marke aus der DHL-App enthält die Adressen schon.
+  const isParcel = (o) => /dhl|päckchen|paket/i.test(o.versandvorschlag?.art || "");
+  const labelOrders = () => visibleOrders().filter((o) => needsLabel(o) && !isParcel(o));
   function renderLabelsButton() {
     const count = status === "offen" ? labelOrders().length : 0;
     $("labels-all").hidden = count < 1;
     $("labels-all-text").textContent = `Alle Labels (${count})`;
+    $("labels-all").title = "Labels für alle offenen Briefe. DHL-Päckchen und -Pakete fehlen, ihre Marke enthält die Adressen schon.";
   }
   $("labels-all").addEventListener("click", () => {
     const list = labelOrders();
