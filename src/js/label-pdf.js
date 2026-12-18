@@ -3,8 +3,8 @@
 // Das PDF wird hier ohne Bibliothek gebaut: Standardschrift Helvetica (in jedem PDF-Viewer vorhanden),
 // Text in WinAnsi-Kodierung, damit Umlaute und ß stimmen.
 //
-// Verwendung: handheldtLabels.pdf([{ empfaenger: ["Name", "Straße 1", "12345 Ort"], versandart, porto, nummer, inhalt }])
-// versandart z. B. "Großbrief", porto in Cent (oder null)
+// Verwendung: handheldtLabels.pdf([{ empfaenger: ["Name", "Straße 1", "12345 Ort"], versandart, nummer, inhalt }])
+// versandart z. B. "Großbrief" (ohne Preis)
 // -> Blob (application/pdf)
 
 (function () {
@@ -65,9 +65,7 @@
     const boxX = right - boxW;
     const boxTop = top - 40;
     const boxY = boxTop - boxH;
-    const porto = label.versandart
-      ? `${label.versandart}${label.porto != null ? ` · ${(label.porto / 100).toFixed(2).replace(".", ",")} €` : ""}`
-      : "Briefmarke / Paketmarke";
+    const porto = label.versandart || "Briefmarke / Paketmarke";
     const hint = brief ? "Porto-Code aus der Post-App" : "Marke hier aufkleben";
     ops.push(`q 0.6 G 0.8 w [4 3] 0 d ${n(boxX)} ${n(boxY)} ${n(boxW)} ${n(boxH)} re S Q`);
     ops.push("q 0.45 g");
