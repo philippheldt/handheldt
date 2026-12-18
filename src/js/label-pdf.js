@@ -3,7 +3,7 @@
 // Das PDF wird hier ohne Bibliothek gebaut: Standardschrift Helvetica (in jedem PDF-Viewer vorhanden),
 // Text in WinAnsi-Kodierung, damit Umlaute und ß stimmen.
 //
-// Verwendung: handheldtLabels.pdf([{ empfaenger: ["Name", "Straße 1", "12345 Ort"], versandart, nummer, inhalt }])
+// Verwendung: handheldtLabels.pdf([{ empfaenger: ["Name", "Straße 1", "12345 Ort"], versandart, inland, nummer, inhalt }])
 // versandart z. B. "Großbrief" (ohne Preis)
 // -> Blob (application/pdf)
 
@@ -57,9 +57,10 @@
     }
 
     // Oben rechts das Feld fürs Porto, darin klein und grau, welches Porto drauf muss
-    //  Brief (Standard/Kompakt/Groß/Maxi): Linien für den Porto-Code aus der Post-App (handschriftlich)
-    //  sonst (Päckchen, Paket, unbekannt): freies Feld zum Aufkleben der Marke
-    const brief = /brief/i.test(label.versandart || "");
+    //  Standard-, Kompakt- und Großbrief im Inland: Linien für den Porto-Code aus der Post-App
+    //  (Mobile Briefmarke gibt es laut Post nicht für den Maxibrief und nur innerhalb Deutschlands)
+    //  sonst (Maxibrief, Ausland, Päckchen, Paket, unbekannt): freies Feld zum Aufkleben der Marke
+    const brief = /^(standard|kompakt|groß)brief$/i.test(label.versandart || "") && label.inland !== false;
     // Feldgröße = Frankierzone der Deutschen Post (Merkblatt Frankiervermerk 2026): 74 × 40 mm.
     // Da passt die ausgedruckte Internetmarke bzw. der Porto-Code hinein.
     const MM = 72 / 25.4;

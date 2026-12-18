@@ -1887,7 +1887,7 @@ select.field { appearance: auto; }
       a.land && a.land !== "DE" ? (LAENDER[a.land] || a.land).toUpperCase() : "",
     ].filter(Boolean);
     const inhalt = o.positionen.map((p) => `${p.menge}× ${p.name}${optionsOf(p).length ? ` (${optionsOf(p).join(", ").replace(/Größe /g, "")})` : ""}`).join(", ");
-    return { empfaenger, versandart: o.versandvorschlag?.art || "", nummer: o.nummer, inhalt };
+    return { empfaenger, versandart: o.versandvorschlag?.art || "", inland: !a.land || a.land === "DE", nummer: o.nummer, inhalt };
   }
   function downloadLabels(list, filename) {
     if (!window.handheldtLabels) return toast("Label-Funktion nicht geladen, bitte Seite neu laden");
@@ -1900,12 +1900,15 @@ select.field { appearance: auto; }
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
-  // Alle offenen Versand-Bestellungen der aktuellen Liste (Suche gilt mit), in Listenreihenfolge
-  const labelOrders = () => visibleOrders().filter(needsLabel);
+  // Alle offenen Versand-Bestellungen der aktuellen Liste (Suche gilt mit), in Listenreihenfolge.
+  // Ohne DHL-Päckchen und -Pakete: deren Marke aus der DHL-App enthält die Adressen schon.
+  const isParcel = (o) => /dhl|päckchen|paket/i.test(o.versandvorschlag?.art || "");
+  const labelOrders = () => visibleOrders().filter((o) => needsLabel(o) && !isParcel(o));
   function renderLabelsButton() {
     const count = status === "offen" ? labelOrders().length : 0;
     $("labels-all").hidden = count < 1;
     $("labels-all-text").textContent = `Alle Labels (${count})`;
+    $("labels-all").title = "Labels für alle offenen Briefe. DHL-Päckchen und -Pakete fehlen, ihre Marke enthält die Adressen schon.";
   }
   $("labels-all").addEventListener("click", () => {
     const list = labelOrders();
