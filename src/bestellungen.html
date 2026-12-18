@@ -307,7 +307,11 @@ body.editing .topbar, body.editing #search { display: none !important; }
 .chip { min-height: 34px; padding: 0.25rem 0.8rem; border: 1px solid var(--line); border-radius: 2rem; background: var(--frame); font-size: 0.85rem; cursor: pointer; }
 .chip:hover { background: var(--hover); }
 .chip.add { border-style: dashed; font-weight: 600; }
-.ed-card .stock-rows { margin-top: calc(-1 * var(--gap-1)); }
+.ed-card .stock-row { padding: 10px 0; }
+.ed-card .stock-row:last-child { border-bottom: 1px solid var(--line); }
+.row-name { display: grid; min-width: 0; line-height: 1.3; }
+.row-name strong { font-weight: 600; overflow-wrap: anywhere; }
+.row-name span { font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
 /* Speichern unten, Archivieren klein darunter */
 .ed-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--gap-1); margin-top: var(--gap-1); }
 .ed-actions .error { grid-column: 1 / -1; margin: 0; }
@@ -1750,7 +1754,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
     if (s.mode === "eigene") modes.push({ id: "eigene", label: "Eigene Einträge" });
     const rows = s.rows.map((r, i) => `
       <div class="stock-row">
-        ${r.parts.length ? `<div class="opts">${r.parts.map((x) => `<span class="opt">${esc(x)}</span>`).join("")}</div>` : `<span class="small muted">Stück insgesamt</span>`}
+        ${r.parts.length ? `<span class="row-name"><strong>${esc(r.parts[0])}</strong>${r.parts.length > 1 ? `<span>${r.parts.slice(1).map(esc).join(" · ")}</span>` : ""}</span>` : `<span class="row-name"><strong>Stück insgesamt</strong></span>`}
         <span class="stepper">
           <button type="button" data-pe-step="-1" data-pe-row="${i}" aria-label="Eins weniger">−</button>
           <input type="number" inputmode="numeric" min="0" step="1" data-pe-row="${i}" value="${esc(r.value)}" placeholder="∞" aria-label="Bestand ${esc(r.parts.join(" ") || "insgesamt")}">
@@ -1758,7 +1762,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
         </span>
       </div>`).join("");
     return `
-      <div class="stock-mode">
+      <div>
         <label for="pe-stock-mode">Zählen</label>
         <select class="field" id="pe-stock-mode" data-pe-mode>${modes.map((m) => `<option value="${m.id}"${m.id === s.mode ? " selected" : ""}>${esc(m.label)}</option>`).join("")}</select>
       </div>
