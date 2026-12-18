@@ -6,6 +6,8 @@
 //         mit { aktion: "urlaub", urlaub: [...] } geplante Urlaube speichern (Urlaubsmodus, netlify/lib/urlaub.js)
 // GET ?bestand=1 -> Bestandsliste aller Shop-Produkte; POST { aktion: "bestand", produktId, bestand, vorher }
 //         speichert das Metadatum "bestand" (Schreibweise wie in SHOP-ANLEITUNG.md, leer = unbegrenzt)
+// POST { aktion: "produkt", produktId?, produkt } -> Produkt anlegen/bearbeiten (Tab „Produkte“),
+//      { aktion: "archivieren", produktId, aktiv }, { aktion: "bild", name, typ, daten } -> Hauptbild hochladen
 // POST { aktion: "rechnung", ... } -> Rechnung von Hand anlegen (Tab „Rechnung“): Shop-Produkte (Bestand wird
 //         abgezogen, Preis darf abweichen) und freie Positionen; erscheint danach als Bestellung in der Übersicht
 // Zugriff nur mit dem Passwort aus der Netlify-Variable BESTELLUNGEN_PASSWORT (Header x-passwort).
@@ -486,32 +488,138 @@ async function createInvoice(body) {
   };
 }
 
-// Bestandsliste: alle aktiven Shop-Produkte mit Optionen und Bestand
+// Bestandsliste: alle Shop-Produkte mit Optionen und Bestand, dazu alles fürs Bearbeiten (Tab „Produkte“).
+// Aktive Produkte für Bestand, Rechnungsformular und Bearbeiten; archivierte separat zum Wiederherstellen.
+const isShopPrice = (p) =>
+  p.default_price && typeof p.default_price === "object" && p.default_price.type === "one_time" && p.default_price.currency === "eur";
+
+function stockEntry(product) {
+  const shop = toShopProduct(product);
+  return {
+    id: product.id,
+    name: product.name,
+    beschreibung: product.description || "",
+    bild: product.images?.[0] || "",
+    groessen: shop.sizes,
+    farben: shop.colors.map((c) => c.name),
+    varianten: shop.variants,
+    bestand: product.metadata?.bestand || "",
+    stock: shop.stock,
+    // Für das Rechnungsformular: Preis je Stück in Cent und Aufpreise je Option
+    preis: shop.unitAmount,
+    aufpreise: shop.surcharges,
+    vorbestellung: Boolean(shop.preorderDate),
+    // Metadaten unverändert, damit das Bearbeiten-Formular alle Felder füllen kann
+    meta: product.metadata || {},
+    sort: shop.sort,
+  };
+}
+
 async function loadStockList() {
-  const products = await stripe.products
-    .list({ active: true, limit: 100, expand: ["data.default_price"] })
-    .autoPagingToArray({ limit: 500 });
-  return products
-    .filter((p) => p.default_price && typeof p.default_price === "object" && p.default_price.type === "one_time")
-    .map((product) => {
-      const shop = toShopProduct(product);
-      return {
-        id: product.id,
-        name: product.name,
-        bild: product.images?.[0] || "",
-        groessen: shop.sizes,
-        farben: shop.colors.map((c) => c.name),
-        varianten: shop.variants,
-        bestand: product.metadata?.bestand || "",
-        stock: shop.stock,
-        // Für das Rechnungsformular: Preis je Stück in Cent und Aufpreise je Option
-        preis: shop.unitAmount,
-        aufpreise: shop.surcharges,
-        vorbestellung: Boolean(shop.preorderDate),
-        sort: shop.sort,
-      };
-    })
-    .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name, "de"));
+  const [active, archived] = await Promise.all(
+    [true, false].map((flag) =>
+      stripe.products.list({ active: flag, limit: 100, expand: ["data.default_price"] }).autoPagingToArray({ limit: 500 }),
+    ),
+  );
+  const sorted = (list) => list.sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name, "de"));
+  return {
+    produkte: sorted(active.filter(isShopPrice).map(stockEntry)),
+    // Archivierte Shop-Produkte (ohne Spenden-Positionen und interne Einstellungen)
+    archiviert: sorted(archived.filter((p) => isShopPrice(p) && p.metadata?.spende !== "ja").map(stockEntry)),
+  };
+}
+
+// ---------- Produkte anlegen, bearbeiten, archivieren (Tab „Produkte“) ----------
+// Felder wie in SHOP-ANLEITUNG.md. Das Formular baut die Schreibweise (z. B. "S, M, XXL:+2") selbst zusammen.
+const PRODUCT_META = [
+  "groessen", "farben", "varianten", "kategorie", "lager", "versandfrei", "vorbestellung", "herstellung",
+  "groessentabelle", "bildordner", "sortierung", "neu_seit", "gewicht", "dicke",
+];
+
+function cleanProduct(raw) {
+  const name = text(raw?.name, 250);
+  if (name.length < 2) throw new Error("Bitte einen Produktnamen eintragen.");
+  const preis = Number(raw?.preis);
+  if (!Number.isInteger(preis) || preis < 50 || preis > 1000000) throw new Error("Bitte einen Preis ab 0,50 € eintragen.");
+  const bild = text(raw?.bild, 2000);
+  if (bild && !/^https:\/\/\S+$/.test(bild)) throw new Error("Das Bild muss eine https-Adresse sein.");
+  const metadata = {};
+  for (const key of PRODUCT_META) {
+    const value = text(raw?.meta?.[key], 500).replace(/\s+/g, " ");
+    metadata[key] = value;
+  }
+  return { name, beschreibung: text(raw?.beschreibung, 5000), preis, bild, metadata };
+}
+
+async function saveProduct({ produktId, produkt }) {
+  const data = cleanProduct(produkt);
+
+  if (!produktId) {
+    // Neu: leere Metadaten gar nicht erst anlegen
+    const metadata = Object.fromEntries(Object.entries(data.metadata).filter(([, v]) => v));
+    const created = await stripe.products.create({
+      name: data.name,
+      ...(data.beschreibung && { description: data.beschreibung }),
+      ...(data.bild && { images: [data.bild] }),
+      metadata,
+      default_price_data: { currency: "eur", unit_amount: data.preis },
+      expand: ["default_price"],
+    });
+    return { produkt: stockEntry(created) };
+  }
+
+  if (!/^prod_[A-Za-z0-9]+$/.test(String(produktId))) throw new Error("Ungültiges Produkt.");
+  const product = await stripe.products.retrieve(produktId, { expand: ["default_price"] });
+  if (!isShopPrice(product)) throw new Error("Dieses Produkt ist kein Shop-Produkt.");
+
+  // Preise lassen sich in Stripe nicht ändern: neuen Preis anlegen, als Standard setzen, alten deaktivieren
+  const oldPrice = product.default_price;
+  let defaultPrice = null;
+  if (oldPrice.unit_amount !== data.preis) {
+    defaultPrice = await stripe.prices.create({ product: product.id, currency: "eur", unit_amount: data.preis });
+  }
+  // Hauptbild ersetzen, weitere Bilder in Stripe behalten
+  const images = data.bild ? [data.bild, ...(product.images || []).slice(1)] : (product.images || []).slice(1);
+  // Leere Werte löschen das Metadatum (nur bei Feldern, die es gerade gibt)
+  const metadata = Object.fromEntries(
+    Object.entries(data.metadata).filter(([key, value]) => value || product.metadata?.[key] !== undefined),
+  );
+  const updated = await stripe.products.update(product.id, {
+    name: data.name,
+    description: data.beschreibung || "",
+    // Leere Liste über "" löschen (ein leeres Array würde Stripe gar nicht übermitteln)
+    images: images.length ? images : "",
+    metadata,
+    ...(defaultPrice && { default_price: defaultPrice.id }),
+    expand: ["default_price"],
+  });
+  if (defaultPrice) await stripe.prices.update(oldPrice.id, { active: false }).catch(() => {});
+  return { produkt: stockEntry(updated) };
+}
+
+async function archiveProduct({ produktId, aktiv }) {
+  if (!/^prod_[A-Za-z0-9]+$/.test(String(produktId))) throw new Error("Ungültiges Produkt.");
+  const product = await stripe.products.retrieve(produktId, { expand: ["default_price"] });
+  if (!isShopPrice(product)) throw new Error("Dieses Produkt ist kein Shop-Produkt.");
+  const updated = await stripe.products.update(produktId, { active: Boolean(aktiv), expand: ["default_price"] });
+  return { produkt: stockEntry(updated), aktiv: updated.active };
+}
+
+// Hauptbild hochladen: als Stripe-Datei mit öffentlichem Link (Stripe kennt keinen eigenen Zweck für
+// Produktbilder; "business_logo" erlaubt einen öffentlichen Link). Das Bild wird im Browser vorher verkleinert.
+async function uploadImage({ name, typ, daten }) {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(typ)) throw new Error("Bitte ein JPG-, PNG- oder WebP-Bild wählen.");
+  const buffer = Buffer.from(String(daten || ""), "base64");
+  if (buffer.length < 100) throw new Error("Das Bild ist leer.");
+  if (buffer.length > 4 * 1024 * 1024) throw new Error("Das Bild ist zu groß.");
+  const file = await stripe.files.create({
+    purpose: "business_logo",
+    file: { data: buffer, name: text(name, 100) || "produktbild.jpg", type: typ },
+    file_link_data: { create: true },
+  });
+  const url = file.links?.data?.[0]?.url;
+  if (!url) throw new Error("Stripe hat keinen Link zum Bild geliefert.");
+  return { url };
 }
 
 class Conflict extends Error {}
@@ -649,7 +757,7 @@ export const handler = async (event) => {
       };
     }
     if (event.httpMethod === "GET" && event.queryStringParameters?.bestand) {
-      return json(200, { produkte: await loadStockList() });
+      return json(200, await loadStockList());
     }
     if (event.httpMethod === "GET") {
       const [shop, rechnungen, produkte, urlaub] = await Promise.all([
@@ -670,6 +778,9 @@ export const handler = async (event) => {
       if (body.aktion === "urlaub") return json(200, { urlaub: await saveUrlaub(stripe, body.urlaub) });
       if (body.aktion === "bestand") return json(200, await saveStock(body));
       if (body.aktion === "rechnung") return json(200, await createInvoice(body));
+      if (body.aktion === "produkt") return json(200, await saveProduct(body));
+      if (body.aktion === "archivieren") return json(200, await archiveProduct(body));
+      if (body.aktion === "bild") return json(200, await uploadImage(body));
       return json(200, await updateOrder(body));
     }
     return json(405, { error: "Methode nicht erlaubt." });
