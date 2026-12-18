@@ -60,8 +60,11 @@
     //  Brief (Standard/Kompakt/Groß/Maxi): Linien für den Porto-Code aus der Post-App (handschriftlich)
     //  sonst (Päckchen, Paket, unbekannt): freies Feld zum Aufkleben der Marke
     const brief = /brief/i.test(label.versandart || "");
-    const boxW = brief ? 190 : 150;
-    const boxH = brief ? 78 : 104;
+    // Feldgröße = Frankierzone der Deutschen Post (Merkblatt Frankiervermerk 2026): 74 × 40 mm.
+    // Da passt die ausgedruckte Internetmarke bzw. der Porto-Code hinein.
+    const MM = 72 / 25.4;
+    const boxW = 74 * MM;
+    const boxH = 40 * MM;
     const boxX = right - boxW;
     const boxTop = top - 40;
     const boxY = boxTop - boxH;
@@ -74,7 +77,7 @@
     text(boxX + 10, boxTop - 25, 7.5, hint, false);
     ops.push("Q");
     // Briefe: zwei Schreiblinien für den Code
-    if (brief) ops.push(`q 0.7 G 0.6 w ${[boxTop - 44, boxTop - 66].map((ly) => `${n(boxX + 10)} ${n(ly)} m ${n(boxX + boxW - 10)} ${n(ly)} l`).join(" ")} S Q`);
+    if (brief) ops.push(`q 0.7 G 0.6 w ${[boxTop - 58, boxTop - 88].map((ly) => `${n(boxX + 10)} ${n(ly)} m ${n(boxX + boxW - 10)} ${n(ly)} l`).join(" ")} S Q`);
 
     // Empfänger: groß, etwas rechts von der Mitte, wie auf einem Umschlag
     const rx = 250;
