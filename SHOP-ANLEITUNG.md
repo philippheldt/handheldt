@@ -285,8 +285,9 @@ Passwortgeschützte Seite fürs Team mit allen Bestellungen direkt aus Stripe:
   bereit“, danach steht „Abholbereit seit …“ an der Bestellung) und, wenn die Ware abgeholt ist,
   **Als abgeholt markieren** (ohne Mail). Bei Barzahlung ersetzt „Abgeholt & bar bezahlt“ den zweiten Schritt.
 - **Versand-Labels:** An jeder Bestellung mit Versand gibt es **Label als PDF**: halbe A4-Seite mit
-  Absender, Empfänger, einem Feld für die Briefmarke (mit vorgeschlagener Versandart) und klein der
-  Bestellnummer mit Inhalt. Über der Liste „Offen“ erzeugt **Alle Labels** ein PDF mit allen offenen
+  Absender, Empfänger und klein der Bestellnummer mit Inhalt. Oben rechts steht fett, welches Porto
+  drauf muss (z. B. „Großbrief · 1,80 €“, aus dem Versandvorschlag). Bei Briefen darunter Linien für
+  den Porto-Code aus der Post-App (handschriftlich), bei Päckchen/Paket ein freies Feld für die Marke. Über der Liste „Offen“ erzeugt **Alle Labels** ein PDF mit allen offenen
   Versand-Bestellungen (zwei pro A4-Seite, mit Schnittlinie; eine aktive Suche gilt mit). Auf normalem
   A4 drucken, in der Mitte durchschneiden. Den Absender ändern: `src/js/label-pdf.js`, oben `ABSENDER`.
 - **Als verschickt markieren** und die **interne Notiz** (z. B. Sendungsnummer) werden in Stripe

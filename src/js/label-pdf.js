@@ -3,7 +3,8 @@
 // Das PDF wird hier ohne Bibliothek gebaut: Standardschrift Helvetica (in jedem PDF-Viewer vorhanden),
 // Text in WinAnsi-Kodierung, damit Umlaute und ß stimmen.
 //
-// Verwendung: handheldtLabels.pdf([{ empfaenger: ["Name", "Straße 1", "12345 Ort"], versandart, nummer, inhalt }])
+// Verwendung: handheldtLabels.pdf([{ empfaenger: ["Name", "Straße 1", "12345 Ort"], versandart, porto, nummer, inhalt }])
+// versandart z. B. "Großbrief", porto in Cent (oder null)
 // -> Blob (application/pdf)
 
 (function () {
@@ -55,16 +56,32 @@
       text(left, y, 10, line, false);
     }
 
-    // Feld für die Briefmarke oben rechts (gestrichelt)
-    const boxW = 118;
-    const boxH = 82;
+    // Oben rechts: welches Porto drauf muss, darunter das Feld dafür
+    //  Brief (Standard/Kompakt/Groß/Maxi): Linien für den Porto-Code aus der Post-App (handschriftlich)
+    //  sonst (Päckchen, Paket, unbekannt): freies Feld zum Aufkleben der Marke
+    const brief = /brief/i.test(label.versandart || "");
+    const boxW = brief ? 190 : 150;
+    const boxH = brief ? 78 : 104;
     const boxX = right - boxW;
-    const boxY = top - 40 - boxH;
+    const title = label.versandart
+      ? `${label.versandart}${label.porto != null ? ` · ${(label.porto / 100).toFixed(2).replace(".", ",")} €` : ""}`
+      : "Porto";
+    // Titel darf breiter als das Feld sein; ungefähr rechtsbündig über dem Feld
+    const shown = fit(title, 12, 260, true);
+    text(Math.min(boxX, right - approxWidth(shown, 12, true) * 0.92), top - 50, 12, shown, true);
+    const boxTop = top - 60;
+    const boxY = boxTop - boxH;
     ops.push(`q 0.6 G 0.8 w [4 3] 0 d ${n(boxX)} ${n(boxY)} ${n(boxW)} ${n(boxH)} re S Q`);
-    const stamp = label.versandart ? `Porto: ${label.versandart}` : "Porto";
     ops.push("q 0.45 g");
-    text(boxX + 10, boxY + boxH / 2 - 3, 9, fit(stamp, 9, boxW - 20), false);
-    ops.push("Q");
+    if (brief) {
+      text(boxX + 10, boxTop - 16, 8.5, "Porto-Code aus der Post-App", false);
+      ops.push("Q");
+      // zwei Schreiblinien
+      ops.push(`q 0.7 G 0.6 w ${[boxTop - 44, boxTop - 66].map((ly) => `${n(boxX + 10)} ${n(ly)} m ${n(boxX + boxW - 10)} ${n(ly)} l`).join(" ")} S Q`);
+    } else {
+      text(boxX + 10, boxTop - 16, 8.5, label.versandart ? "Marke hier aufkleben" : "Briefmarke / Paketmarke", false);
+      ops.push("Q");
+    }
 
     // Empfänger: groß, etwas rechts von der Mitte, wie auf einem Umschlag
     const rx = 250;
