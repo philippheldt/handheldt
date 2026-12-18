@@ -277,6 +277,9 @@ select.field { appearance: auto; }
 .segmented .count { font-variant-numeric: tabular-nums; opacity: 0.7; margin-left: 4px; }
 .list-mode { display: flex; align-items: center; gap: 6px; margin: calc(-1 * var(--gap-1)) 0 var(--gap-2); font-size: 0.85rem; color: var(--muted); }
 .list-mode svg { width: 16px; height: 16px; }
+.list-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: calc(-1 * var(--gap-1)) 0 var(--gap-2); }
+.list-bar .list-mode { margin: 0; }
+.list-bar .icon-link { margin-right: -4px; }
 
 /* ---------- Rechnung von Hand ---------- */
 .invoice { display: grid; gap: var(--gap-4); }
@@ -435,7 +438,13 @@ select.field { appearance: auto; }
         <button type="button" data-status="offen" aria-pressed="true">Offen<span class="count" data-count="offen"></span></button>
         <button type="button" data-status="versendet" aria-pressed="false">Verschickt<span class="count" data-count="versendet"></span></button>
       </div>
-      <p class="list-mode" id="list-mode" hidden></p>
+      <div class="list-bar" id="list-bar" hidden>
+        <p class="list-mode" id="list-mode"></p>
+        <button class="icon-link" id="labels-all" type="button" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
+          <span id="labels-all-text">Alle Labels</span>
+        </button>
+      </div>
       <div class="orders" id="orders"></div>
       <div class="production" id="production" hidden></div>
     </section>
@@ -559,6 +568,7 @@ select.field { appearance: auto; }
 </div>
 
 <script src="/js/stock.js"></script>
+<script src="/js/label-pdf.js"></script>
 <script>
 (() => {
   const API = "/.netlify/functions/orders";
@@ -828,6 +838,7 @@ select.field { appearance: auto; }
           <textarea class="field" rows="1" data-note placeholder="Notiz, z. B. Sendungsnr." aria-label="Interne Notiz">${esc(o.notiz)}</textarea>
           <div class="o-links">
             <a class="stripe-link" href="${esc(o.stripeUrl)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>In Stripe öffnen</a>
+            ${needsLabel(o) ? `<button class="stripe-link icon-link" type="button" data-label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Label als PDF</button>` : ""}
             ${o.pdf ? `<a class="stripe-link" href="${esc(o.pdf)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>Rechnung als PDF</a>` : ""}
           </div>
         </div>
@@ -1070,7 +1081,7 @@ select.field { appearance: auto; }
     if (view === "bestand") return showStock();
     if (view === "rechnung") return showInvoice();
     renderStats();
-    $("list-mode").hidden = status !== "offen";
+    $("list-bar").hidden = status !== "offen";
     // Icon kopieren, aber ohne id (sonst gibt es sie doppelt und der Knopf blendet das falsche aus)
     const icon = $("sort-icon-" + sort).cloneNode(true);
     icon.removeAttribute("id");
@@ -1080,6 +1091,7 @@ select.field { appearance: auto; }
     $("production").hidden = !production;
     if (production) renderProduction();
     else renderOrders();
+    renderLabelsButton();
   }
 
   // Barzahlung bei Abholung: „Abgeholt & bar bezahlt“ oder „Stornieren“ (Bestand wird zurückgebucht)
@@ -1184,6 +1196,7 @@ select.field { appearance: auto; }
     if (unready) save(order, { abholbereit: false }, unready);
     const cash = event.target.closest("[data-cash]");
     if (cash) cashAction(order, cash.dataset.cash, cash);
+    if (event.target.closest("[data-label]")) downloadLabels([order], `label-${order.nummer || order.id.slice(-8)}.pdf`);
     if (event.target.closest("[data-copy]")) {
       try {
         await navigator.clipboard.writeText(addressText(order));
@@ -1858,6 +1871,47 @@ select.field { appearance: auto; }
     renderInvoiceLines();
     loadProducts().then(() => view === "rechnung" && renderInvoiceLines()).catch(() => {});
     $("inv-name").focus();
+  });
+
+  // ---------- Versand-Labels (halbe A4-Seite, js/label-pdf.js) ----------
+  const LAENDER = { AT: "Österreich", CH: "Schweiz", LU: "Luxemburg", NL: "Niederlande", BE: "Belgien", FR: "Frankreich", IT: "Italien", DK: "Dänemark", PL: "Polen", CZ: "Tschechien", ES: "Spanien", GB: "Großbritannien", US: "USA" };
+  const needsLabel = (o) => Boolean(o.adresse) && !o.abholung;
+  function labelFor(o) {
+    const a = o.adresse;
+    const empfaenger = [
+      a.name || o.kunde,
+      o.ansprechpartner && `z. Hd. ${o.ansprechpartner}`,
+      a.zeile1,
+      a.zeile2,
+      `${a.plz} ${a.ort}`.trim(),
+      a.land && a.land !== "DE" ? (LAENDER[a.land] || a.land).toUpperCase() : "",
+    ].filter(Boolean);
+    const inhalt = o.positionen.map((p) => `${p.menge}× ${p.name}${optionsOf(p).length ? ` (${optionsOf(p).join(", ").replace(/Größe /g, "")})` : ""}`).join(", ");
+    return { empfaenger, versandart: o.versandvorschlag?.art || "", nummer: o.nummer, inhalt };
+  }
+  function downloadLabels(list, filename) {
+    if (!window.handheldtLabels) return toast("Label-Funktion nicht geladen, bitte Seite neu laden");
+    const url = URL.createObjectURL(window.handheldtLabels.pdf(list.map(labelFor)));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+  // Alle offenen Versand-Bestellungen der aktuellen Liste (Suche gilt mit), in Listenreihenfolge
+  const labelOrders = () => visibleOrders().filter(needsLabel);
+  function renderLabelsButton() {
+    const count = status === "offen" ? labelOrders().length : 0;
+    $("labels-all").hidden = count < 1;
+    $("labels-all-text").textContent = `Alle Labels (${count})`;
+  }
+  $("labels-all").addEventListener("click", () => {
+    const list = labelOrders();
+    if (!list.length) return;
+    downloadLabels(list, `labels-${todayIso}.pdf`);
+    toast(`${list.length} Label${list.length === 1 ? "" : "s"} auf ${Math.ceil(list.length / 2)} Seite${list.length > 2 ? "n" : ""}`);
   });
 
   // ---------- Urlaubsmodus (netlify/lib/urlaub.js) ----------
