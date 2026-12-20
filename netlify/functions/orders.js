@@ -4,6 +4,8 @@
 // POST -> Bestellung als verschickt / nicht verschickt markieren, interne Notiz speichern,
 //         Abholung: erst { abholbereit: true, mail } (Mail „liegt zur Abholung bereit“), dann { versendet: true } = abgeholt,
 //         mit { aktion: "urlaub", urlaub: [...] } geplante Urlaube speichern (Urlaubsmodus, netlify/lib/urlaub.js)
+// GET ?groessentabellen=1 -> gespeicherte Größentabellen (null = Standard aus src/groessentabellen.json),
+// POST { aktion: "groessentabellen", tabellen: {...} } -> alle Größentabellen speichern (netlify/lib/groessentabellen.js)
 // GET ?bestand=1 -> Bestandsliste aller Shop-Produkte; POST { aktion: "bestand", produktId, bestand, vorher }
 //         speichert das Metadatum "bestand" (Schreibweise wie in SHOP-ANLEITUNG.md, leer = unbegrenzt)
 // POST { aktion: "produkt", produktId?, produkt, bestand?, vorher? } -> Produkt anlegen/bearbeiten (Tab „Produkte“),
@@ -21,6 +23,7 @@ import { buildEurWorkbook } from "../lib/eur-xlsx.js";
 import { buildMail, mailAktiv, sendMail } from "../lib/versandmail.js";
 import { versandVorschlag } from "../lib/versand.js";
 import { loadUrlaub, saveUrlaub } from "../lib/urlaub.js";
+import { loadCharts, saveCharts } from "../lib/groessentabellen.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -773,6 +776,9 @@ export const handler = async (event) => {
         isBase64Encoded: true,
       };
     }
+    if (event.httpMethod === "GET" && event.queryStringParameters?.groessentabellen) {
+      return json(200, { tabellen: await loadCharts(stripe) });
+    }
     if (event.httpMethod === "GET" && event.queryStringParameters?.bestand) {
       return json(200, await loadStockList());
     }
@@ -793,6 +799,7 @@ export const handler = async (event) => {
     if (event.httpMethod === "POST") {
       const body = JSON.parse(event.body || "{}");
       if (body.aktion === "urlaub") return json(200, { urlaub: await saveUrlaub(stripe, body.urlaub) });
+      if (body.aktion === "groessentabellen") return json(200, { tabellen: await saveCharts(stripe, body.tabellen) });
       if (body.aktion === "bestand") return json(200, await saveStock(body));
       if (body.aktion === "rechnung") return json(200, await createInvoice(body));
       if (body.aktion === "produkt") return json(200, await saveProduct(body));

@@ -102,19 +102,24 @@ export async function saveUrlaub(stripe, list) {
   const value = JSON.stringify(periods);
   // Stripe erlaubt höchstens 500 Zeichen je Metadatum
   if (value.length > 500) throw new Error("Zu viele oder zu lange Einträge – bitte Texte kürzen.");
+  await saveSettings(stripe, { urlaub: value });
+  return periods;
+}
+
+// Metadaten am Einstellungs-Produkt speichern (legt es beim ersten Mal an). Auch für Größentabellen.
+export async function saveSettings(stripe, metadata) {
   try {
-    await stripe.products.update(SETTINGS_ID, { metadata: { urlaub: value } });
+    await stripe.products.update(SETTINGS_ID, { metadata });
   } catch (error) {
     if (error?.code !== "resource_missing") throw error;
     await stripe.products.create({
       id: SETTINGS_ID,
       name: "handheldt Einstellungen (nicht löschen)",
-      description: "Wird von der Website verwendet (Urlaubsmodus). Bitte nicht aktivieren oder löschen.",
+      description: "Wird von der Website verwendet (Urlaubsmodus, Größentabellen). Bitte nicht aktivieren oder löschen.",
       active: false,
-      metadata: { urlaub: value },
+      metadata: Object.fromEntries(Object.entries(metadata).filter(([, v]) => v !== "")),
     });
   }
-  return periods;
 }
 
 // Urlaub, der gerade läuft oder als nächstes kommt (oder null)
