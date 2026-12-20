@@ -1,5 +1,6 @@
 // js/size_chart.js – Größentabelle auf der Produktseite
-// Die Tabellen stehen in /groessentabellen.json; welches Produkt welche bekommt, steht in Stripe
+// Die Tabellen werden in der Bestellübersicht gepflegt und kommen aus Stripe (netlify/functions/groessentabellen.js);
+// solange dort nichts gespeichert ist, gilt /groessentabellen.json. Welches Produkt welche bekommt, steht in Stripe
 // im Metadatum "groessentabelle" (z. B. "hoodie"). Siehe SHOP-ANLEITUNG.md.
 
 (function () {
@@ -19,6 +20,9 @@
     if (text === "2XL") return "XXL";
     return text;
   }
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const key = (k) => (k ? `<span class="sc-key">${esc(k)}</span>` : "");
 
   // 58.5 -> "58,5"
   function formatCm(value) {
@@ -112,7 +116,7 @@
       .map((column) => {
         const chip = column.value && sizeButton(column.value);
         const soldOut = chip && chip.disabled;
-        const label = column.label;
+        const label = esc(column.label);
         return column.value && !soldOut
           ? `<th scope="col" data-col="${column.index}"><button type="button" data-size="${label}" aria-label="Größe ${label} wählen">${label}</button></th>`
           : `<th scope="col" data-col="${column.index}"${soldOut ? ' class="is-sold-out" title="ausverkauft"' : ""}><span>${label}</span></th>`;
@@ -123,7 +127,7 @@
       .map(
         (row) => `
           <tr>
-            <th scope="row"><span class="sc-key">${row.kuerzel}</span>${row.name}</th>
+            <th scope="row">${key(row.kuerzel)}${esc(row.name)}</th>
             ${columns.map((column) => `<td data-col="${column.index}">${formatCm(row.werte[column.index])}</td>`).join("")}
           </tr>`,
       )
@@ -135,7 +139,7 @@
       <tbody>${rows}</tbody>`;
 
     document.getElementById("size-chart-legend").innerHTML = chart.masse
-      .map((row) => `<li><span class="sc-key">${row.kuerzel}</span><span><strong>${row.name}:</strong> ${row.beschreibung}</span></li>`)
+      .map((row) => `<li>${key(row.kuerzel)}<span><strong>${esc(row.name)}${row.beschreibung ? ":" : ""}</strong> ${esc(row.beschreibung)}</span></li>`)
       .join("");
 
     document.querySelectorAll("#size-chart-table thead button").forEach((button) => {
@@ -161,15 +165,19 @@
   async function init(currentProduct, selectedSize) {
     product = currentProduct;
     if (!product.sizeChart || product.sizes.length === 0) return;
-    try {
-      const response = await fetch("/groessentabellen.json");
-      if (!response.ok) return;
-      chart = (await response.json())[product.sizeChart] || null;
-    } catch (error) {
-      chart = null;
-    }
+    const load = async (url) => {
+      try {
+        const response = await fetch(url);
+        return response.ok ? await response.json() : null;
+      } catch (error) {
+        return null;
+      }
+    };
+    const stored = (await load("/.netlify/functions/groessentabellen"))?.tabellen;
+    const charts = stored || (await load("/groessentabellen.json")) || {};
+    chart = charts[product.sizeChart] || null;
     if (!chart) {
-      console.warn(`Größentabelle "${product.sizeChart}" gibt es nicht in groessentabellen.json`);
+      console.warn(`Größentabelle "${product.sizeChart}" gibt es nicht`);
       return;
     }
     columns = buildColumns();

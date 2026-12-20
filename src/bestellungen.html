@@ -280,6 +280,21 @@ body.editing .topbar, body.editing #search { display: none !important; }
 .ed-card textarea.field { min-height: 96px; resize: vertical; }
 .ed-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap-1); align-items: end; }
 .ed-card input[type="date"] { min-width: 0; -webkit-appearance: none; appearance: none; }
+/* Datum mit Löschknopf (iOS kann ein Datumsfeld sonst nicht leeren) */
+.date-wrap { position: relative; }
+.date-wrap input.has-clear { padding-right: 40px; }
+.date-wrap .icon-button { position: absolute; top: 50%; right: 4px; width: 36px; height: 36px; transform: translateY(-50%); }
+.date-wrap .icon-button svg { width: 16px; height: 16px; }
+.hint-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.hint-row .icon-link { padding: 2px 0; font-size: 0.8rem; color: var(--primary-color); text-decoration: underline; }
+/* Größentabellen */
+.chart-list .prod-row { grid-template-columns: minmax(0, 1fr) auto; }
+.measure-head { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) 40px; gap: 6px; align-items: end; }
+.measure-head .icon-button { width: 40px; height: 40px; margin-bottom: 4px; }
+.measure-head .icon-button svg { width: 18px; height: 18px; }
+.size-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 8px; }
+.size-grid label { margin-bottom: 2px !important; font-size: 0.75rem !important; color: var(--muted); text-align: center; }
+.size-grid .field { padding-left: 0.4rem; padding-right: 0.4rem; text-align: center; }
 .ed-group + .ed-group { padding-top: var(--gap-2); border-top: 1px solid var(--line); }
 .field-hint { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
 /* Hauptbild: Vorschau mit Stift zum Ändern */
@@ -511,6 +526,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
     <section id="stock-view" hidden>
       <div id="stock"></div>
       <form class="editor" id="product-editor" novalidate hidden></form>
+      <form class="editor" id="chart-editor" novalidate hidden></form>
     </section>
 
     <section id="invoice-view" hidden>
@@ -1139,8 +1155,8 @@ body.editing .topbar, body.editing #search { display: none !important; }
     $("invoice-view").hidden = view !== "rechnung";
     // Filterknopf nur bei offenen Bestellungen (verschickte stehen immer nach Versanddatum)
     $("sort-toggle").hidden = !(ordersView && status === "offen");
-    $("new-product").hidden = !(view === "bestand" && !editing);
-    document.body.classList.toggle("editing", view === "bestand" && Boolean(editing));
+    $("new-product").hidden = !(view === "bestand" && !editing && !chartEdit);
+    document.body.classList.toggle("editing", view === "bestand" && Boolean(editing || chartEdit));
     document.querySelectorAll("[data-status]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.status === status)));
     document.querySelector(".topbar h1").textContent = view === "bestand" ? "Produkte" : view === "rechnung" ? "Rechnung erstellen" : "Bestellungen";
     $("search-toggle").hidden = view === "rechnung";
@@ -1367,7 +1383,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
     if (document.visibilityState !== "visible" || !pw || $("app").hidden) return;
     load();
     // Produkte frisch holen, solange der Editor nicht offen ist
-    if (view === "bestand" && !editing) showStock(true);
+    if (view === "bestand" && !editing && !chartEdit) showStock(true);
   });
 
   // EÜR-Export: Excel-Datei für ein Kalenderjahr
@@ -1414,6 +1430,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
   let stockProducts = null;
   let archivedProducts = [];
   let editing = null; // Produkt-Editor: { id, d: Entwurf, stock, vorher } oder null
+  let chartEdit = null; // Größentabellen: { id: null } = Liste, { id, isNew, d } = eine Tabelle bearbeiten
   const LOW_STOCK = 2;
 
   // Produktliste mit Bestand und Preisen (auch für das Rechnungsformular)
@@ -1556,13 +1573,14 @@ body.editing .topbar, body.editing #search { display: none !important; }
       <ul class="archived-list">${archived.map((p) => `<li><span>${esc(p.name)}<span class="small muted"> · ${euro(p.preis)}</span></span>
         <button class="btn secondary" type="button" data-restore="${esc(p.id)}">Wiederherstellen</button></li>`).join("")}</ul></details>` : "";
     $("stock").innerHTML = (list.length
-      ? `<p class="list-mode">${list.length} ${list.length === 1 ? "Produkt" : "Produkte"} im Shop</p><ul class="white-frame prod-list">${list.map(productRow).join("")}</ul>`
+      ? `<div class="list-bar"><p class="list-mode">${list.length} ${list.length === 1 ? "Produkt" : "Produkte"} im Shop</p>${CHARTS_LINK}</div><ul class="white-frame prod-list">${list.map(productRow).join("")}</ul>`
       : `<div class="white-frame empty"><h2>Keine Produkte gefunden.</h2></div>`) + archivedHtml;
   }
 
   $("stock").addEventListener("click", (event) => {
     const restore = event.target.closest("[data-restore]");
     if (restore) return setArchived(archivedProducts.find((p) => p.id === restore.dataset.restore), true, restore);
+    if (event.target.closest("[data-charts-open]")) return openCharts();
     const edit = event.target.closest("[data-edit-product]");
     if (edit) openEditor(stockProducts.find((p) => p.id === edit.dataset.editProduct));
   });
@@ -1570,7 +1588,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
   // ---------- Produkte anlegen und bearbeiten (Tab „Produkte“) ----------
   // Felder wie in SHOP-ANLEITUNG.md; die Schreibweise der Metadaten (z. B. "S, M, XXL:+2") baut das Formular.
   let imageFolders = null;
-  let sizeCharts = null;
+  let sizeCharts = null; // { hoodie: { name, form, hinweis, groessen, masse } }
   const SIZE_PRESETS = [["S", "M", "L", "XL"], ["XS", "S", "M", "L", "XL", "XXL"], ["S", "M", "L", "XL", "XXL", "3XL"]];
   const X_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
 
@@ -1672,7 +1690,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
   async function loadEditorLists() {
     const get = (url) => fetch(url).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
     if (!imageFolders) imageFolders = Object.keys(await get("/produktbilder.json")).sort();
-    if (!sizeCharts) sizeCharts = Object.keys(await get("/groessentabellen.json"));
+    if (!sizeCharts) await loadSizeCharts().catch(() => {});
   }
 
   // Optionen aus dem Entwurf in der Form, die stockModes/stockRows erwarten
@@ -1729,6 +1747,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
 
   const fieldRow = (id, label, input, hint = "") => `<div><label for="${id}">${label}</label>${input}${hint ? `<p class="field-hint">${hint}</p>` : ""}</div>`;
   const val = (key) => esc(editing.d[key]);
+  const dateField = (id, key) => `<div class="date-wrap"><input class="field${editing.d[key] ? " has-clear" : ""}" id="${id}" data-f="${key}" type="date" value="${val(key)}">${editing.d[key] ? `<button class="icon-button" type="button" data-date-clear="${key}" aria-label="Datum entfernen" title="Datum entfernen">${X_ICON}</button>` : ""}</div>`;
   const cardHead = (title, hint = "") => `<header><h3>${title}</h3>${hint ? `<p>${hint}</p>` : ""}</header>`;
 
   function optionRows(key, label, plural, withColor) {
@@ -1776,7 +1795,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
     const isNew = !editing.id;
     const categories = [...new Set([...(stockProducts || []), ...(archivedProducts || [])].flatMap((p) => metaList(p.meta?.kategorie)))].sort((a, b) => a.localeCompare(b, "de"));
     const folders = [...new Set([...(imageFolders || []), d.bildordner].filter(Boolean))];
-    const charts = [...new Set([...(sizeCharts || ["hoodie", "sweater", "tshirt"]), d.groessentabelle].filter(Boolean))];
+    const charts = [...new Set([...Object.keys(sizeCharts || {}), d.groessentabelle].filter(Boolean))];
     const opt = (value, label, current) => `<option value="${esc(value)}"${value === current ? " selected" : ""}>${esc(label)}</option>`;
     const original = stockProducts?.find((p) => p.id === editing.id);
     $("product-editor").innerHTML = `
@@ -1821,12 +1840,12 @@ body.editing .topbar, body.editing #search { display: none !important; }
         </div>
         <div class="ed-group stack-1">
           <div class="ed-two">
-            ${fieldRow("pe-pre", "Versand ab", `<input class="field" id="pe-pre" data-f="vorVersand" type="date" value="${val("vorVersand")}">`)}
-            ${fieldRow("pe-until", "Bestellbar bis", `<input class="field" id="pe-until" data-f="vorBis" type="date" value="${val("vorBis")}">`)}
+            ${fieldRow("pe-pre", "Versand ab", dateField("pe-pre", "vorVersand"))}
+            ${fieldRow("pe-until", "Bestellbar bis", dateField("pe-until", "vorBis"))}
           </div>
-          <p class="field-hint" style="margin:0">Nur für Vorbestellungen, beides optional. Nach „Bestellbar bis“ ist das Produkt offline.</p>
+          <p class="field-hint" style="margin:0">Nur für Vorbestellungen, beides optional (× leert das Feld). Nach „Bestellbar bis“ ist das Produkt offline.</p>
           <div class="ed-two">
-            ${fieldRow("pe-new", "Neu seit", `<input class="field" id="pe-new" data-f="neu_seit" type="date" value="${val("neu_seit")}">`)}
+            ${fieldRow("pe-new", "Neu seit", dateField("pe-new", "neu_seit"))}
             ${fieldRow("pe-sort", "Sortierung", `<input class="field num" id="pe-sort" data-f="sortierung" type="text" inputmode="numeric" placeholder="999" value="${val("sortierung")}">`)}
           </div>
           <p class="field-hint" style="margin:0">Sortierung: kleinere Zahl = weiter vorne.</p>
@@ -1835,10 +1854,10 @@ body.editing .topbar, body.editing #search { display: none !important; }
           ${fieldRow("pe-made", "Herstellungs-Hinweis", `<select class="field" id="pe-made" data-f="herstellungArt">${opt("", "Von Hand im Siebdruck (Standard)", d.herstellungArt)}${opt("text", "Eigener Text", d.herstellungArt)}${opt("nein", "Ausblenden", d.herstellungArt)}</select>`)}
           ${d.herstellungArt === "text" ? `<input class="field" id="pe-made-text" data-f="herstellungText" type="text" maxlength="200" value="${val("herstellungText")}" placeholder="z. B. Im Digitaldruck gedruckt" aria-label="Eigener Herstellungs-Hinweis">` : ""}
           <div class="ed-two">
-            ${fieldRow("pe-chart", "Größentabelle", `<select class="field" id="pe-chart" data-f="groessentabelle">${opt("", "keine", d.groessentabelle)}${charts.map((c) => opt(c, c, d.groessentabelle)).join("")}</select>`)}
+            ${fieldRow("pe-chart", "Größentabelle", `<select class="field" id="pe-chart" data-f="groessentabelle">${opt("", "keine", d.groessentabelle)}${charts.map((c) => opt(c, sizeCharts?.[c]?.name || `${c} (fehlt)`, d.groessentabelle)).join("")}</select>`)}
             ${fieldRow("pe-folder", "Bildordner", `<select class="field" id="pe-folder" data-f="bildordner">${opt("", "keiner", d.bildordner)}${folders.map((f) => opt(f, f, d.bildordner)).join("")}</select>`)}
           </div>
-          <p class="field-hint" style="margin:0">Weitere Bilder liegen in einem Bildordner auf GitHub (src/img/produkte/).</p>
+          <div class="hint-row"><p class="field-hint" style="margin:0">Weitere Bilder liegen in einem Bildordner auf GitHub (src/img/produkte/).</p>${CHARTS_LINK}</div>
         </div>
       </section>
 
@@ -1874,6 +1893,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
     const el = event.target;
     if (el.dataset.f === "versandfrei") editing.d.versandfrei = el.checked;
     if (el.dataset.f === "herstellungArt") renderEditor();
+    if (el.type === "date" && Boolean(el.value) !== Boolean(el.parentElement.querySelector("[data-date-clear]"))) renderEditor();
     if (el.id === "pe-file" && el.files[0]) uploadProductImage(el.files[0]);
     // Option umbenannt: Bestand-Zeilen nachziehen
     if (el.dataset.opt && el.dataset.k === "name") {
@@ -1895,6 +1915,12 @@ body.editing .topbar, body.editing #search { display: none !important; }
     if (!editing) return;
     const t = event.target;
     if (t.closest("[data-editor-close]")) return closeEditor();
+    if (t.closest("[data-charts-open]")) return openCharts();
+    const clear = t.closest("[data-date-clear]");
+    if (clear) {
+      editing.d[clear.dataset.dateClear] = "";
+      return renderEditor();
+    }
     const step = t.closest("[data-pe-step]");
     if (step) {
       const i = Number(step.dataset.peRow);
@@ -1978,6 +2004,257 @@ body.editing .topbar, body.editing #search { display: none !important; }
         editorError("Nicht gespeichert: " + err.message);
       }
     }
+  });
+
+  // ---------- Größentabellen (netlify/lib/groessentabellen.js) ----------
+  // Gespeichert in Stripe; solange dort nichts steht, gelten die Tabellen aus src/groessentabellen.json.
+  const CHARTS_LINK = `<button class="icon-link" type="button" data-charts-open>Größentabellen bearbeiten</button>`;
+  const FORMS = [["", "Keine Skizze"], ["tshirt", "T-Shirt"], ["sweater", "Sweater"], ["hoodie", "Hoodie"]];
+  const sizeKey = (size) => String(size).trim().toUpperCase();
+
+  async function loadSizeCharts() {
+    const res = await fetch(`${API}?groessentabellen=1`, { headers: { "x-passwort": pw } });
+    const data = res.ok ? await res.json() : {};
+    if (!res.ok) throw new Error(data.error || "Fehler " + res.status);
+    sizeCharts = data.tabellen || (await fetch("/groessentabellen.json").then((r) => r.json()));
+  }
+
+  // Welche Produkte nutzen eine Tabelle?
+  const chartUsers = (id) => [...(stockProducts || []), ...(archivedProducts || [])].filter((p) => (p.meta?.groessentabelle || "").toLowerCase() === id);
+
+  function openCharts() {
+    chartEdit = { id: null, fromProduct: Boolean(editing) };
+    $("stock").hidden = true;
+    $("product-editor").hidden = true;
+    $("new-product").hidden = true;
+    $("chart-editor").hidden = false;
+    document.body.classList.add("editing");
+    renderCharts();
+    window.scrollTo({ top: 0 });
+    if (!sizeCharts) loadSizeCharts().then(() => chartEdit && renderCharts()).catch((err) => toast("Größentabellen nicht geladen: " + err.message));
+  }
+  function closeCharts() {
+    const back = chartEdit?.fromProduct && editing;
+    chartEdit = null;
+    $("chart-editor").hidden = true;
+    $("chart-editor").innerHTML = "";
+    if (back) {
+      $("product-editor").hidden = false;
+      renderEditor();
+    } else {
+      document.body.classList.remove("editing");
+      $("stock").hidden = false;
+      $("new-product").hidden = view !== "bestand";
+      renderStock();
+    }
+    window.scrollTo({ top: 0 });
+  }
+  function openChart(id) {
+    const c = id ? sizeCharts[id] : { name: "", form: "", hinweis: "", groessen: ["S", "M", "L", "XL"], masse: [{ kuerzel: "A", name: "Breite", beschreibung: "", werte: [] }] };
+    chartEdit = {
+      ...chartEdit,
+      id: id || "",
+      isNew: !id,
+      d: {
+        name: c.name,
+        form: c.form || "",
+        hinweis: c.hinweis || "",
+        groessen: c.groessen.join(", "),
+        masse: c.masse.map((m) => ({
+          kuerzel: m.kuerzel || "",
+          name: m.name || "",
+          beschreibung: m.beschreibung || "",
+          werte: Object.fromEntries(c.groessen.map((g, i) => [sizeKey(g), m.werte?.[i] == null ? "" : String(m.werte[i]).replace(".", ",")])),
+        })),
+      },
+    };
+    renderCharts();
+    window.scrollTo({ top: 0 });
+  }
+  const chartSizes = (d) => d.groessen.split(",").map((x) => x.trim()).filter(Boolean);
+
+  function chartHead(kicker, title, back) {
+    return `<div class="editor-head">
+      <button class="icon-button" type="button" ${back} aria-label="Zurück" title="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2><span class="kicker">${kicker}</span>${esc(title)}</h2>
+    </div>`;
+  }
+
+  function renderCharts() {
+    const form = $("chart-editor");
+    if (!chartEdit) return;
+    if (chartEdit.id === null) {
+      const ids = Object.keys(sizeCharts || {});
+      form.innerHTML = `${chartHead(chartEdit.fromProduct ? "Zurück zum Produkt" : "Produkte", "Größentabellen", "data-charts-close")}
+        ${!sizeCharts ? `<div class="white-frame empty"><p class="muted">Wird geladen …</p></div>`
+        : ids.length ? `<ul class="white-frame prod-list chart-list">${ids.map((id) => {
+          const c = sizeCharts[id];
+          const used = chartUsers(id).length;
+          return `<li><button class="prod-row" type="button" data-chart-open="${esc(id)}">
+            <span class="prod-info"><strong>${esc(c.name)}</strong>
+              <span class="small muted">${esc(c.groessen[0])}–${esc(c.groessen[c.groessen.length - 1])} · ${c.masse.length} ${c.masse.length === 1 ? "Maß" : "Maße"} · ${used ? `${used} ${used === 1 ? "Produkt" : "Produkte"}` : "nicht genutzt"}</span></span>
+            ${CHEVRON}</button></li>`;
+        }).join("")}</ul>` : `<div class="white-frame empty"><p class="muted">Noch keine Größentabelle.</p></div>`}
+        ${sizeCharts ? `<div class="chip-row"><button class="chip add" type="button" data-chart-new>+ Neue Größentabelle</button></div>` : ""}
+        <p class="field-hint">Welche Tabelle ein Produkt zeigt, stellst du im Produkt unter „Größentabelle“ ein. Änderungen sind nach ca. 3 Minuten im Shop sichtbar.</p>`;
+      return;
+    }
+    const d = chartEdit.d;
+    const sizes = chartSizes(d);
+    const fieldC = (id, label, key, attrs = "") => fieldRow(id, label, `<input class="field" id="${id}" data-c="${key}" type="text" value="${esc(d[key])}" ${attrs}>`);
+    form.innerHTML = `${chartHead(chartEdit.isNew ? "Neue Größentabelle" : "Größentabelle bearbeiten", d.name || "Neue Tabelle", "data-chart-back")}
+      <section class="white-frame ed-card">
+        ${fieldC("gt-name", "Name", "name", `maxlength="40" placeholder="z. B. Longsleeve"`)}
+        ${fieldRow("gt-form", "Skizze", `<select class="field" id="gt-form" data-c="form">${FORMS.map(([v, l]) => `<option value="${v}"${v === d.form ? " selected" : ""}>${l}</option>`).join("")}</select>`, "Zeigt die Messpunkte A (Breite), B (Länge) und C (Ärmel).")}
+        ${fieldRow("gt-hint", "Hinweis (optional)", `<input class="field" id="gt-hint" data-c="hinweis" type="text" maxlength="200" value="${esc(d.hinweis)}" placeholder="z. B. Fällt eher klein aus">`)}
+      </section>
+      <section class="white-frame ed-card">
+        ${cardHead("Größen", "Mit Komma getrennt, in der Reihenfolge der Tabelle. Werte bleiben beim Umbenennen nur bei gleicher Größe erhalten.")}
+        <div>
+          <input class="field" id="gt-sizes" data-c="groessen" type="text" value="${esc(d.groessen)}" aria-label="Größen" placeholder="S, M, L, XL">
+          <div class="chip-row">${SIZE_PRESETS.map((set, i) => `<button class="chip" type="button" data-chart-preset="${i}">${set[0]}–${set[set.length - 1]}</button>`).join("")}</div>
+        </div>
+      </section>
+      ${d.masse.map((m, i) => `
+      <section class="white-frame ed-card">
+        <div class="measure-head">
+          ${fieldRow(`gt-k${i}`, "Kürzel", `<input class="field" id="gt-k${i}" data-m="${i}" data-k="kuerzel" type="text" maxlength="3" value="${esc(m.kuerzel)}" placeholder="A">`)}
+          ${fieldRow(`gt-n${i}`, "Maß", `<input class="field" id="gt-n${i}" data-m="${i}" data-k="name" type="text" maxlength="30" value="${esc(m.name)}" placeholder="z. B. Breite">`)}
+          <button class="icon-button" type="button" data-measure-remove="${i}" aria-label="Maß entfernen" title="Maß entfernen">${X_ICON}</button>
+        </div>
+        ${fieldRow(`gt-b${i}`, "So wird gemessen", `<input class="field" id="gt-b${i}" data-m="${i}" data-k="beschreibung" type="text" maxlength="160" value="${esc(m.beschreibung)}" placeholder="z. B. Flach liegend von Achsel zu Achsel">`)}
+        ${sizes.length ? `<div><div class="opt-head"><span>Werte in cm</span><small>leer = kein Wert</small></div>
+          <div class="size-grid">${sizes.map((g, j) => `<div><label for="gt-v${i}-${j}">${esc(g)}</label><input class="field num" id="gt-v${i}-${j}" data-w="${i}" data-size="${esc(sizeKey(g))}" type="text" inputmode="decimal" value="${esc(m.werte[sizeKey(g)] || "")}"></div>`).join("")}</div></div>` : ""}
+      </section>`).join("")}
+      <div class="chip-row" style="margin-top:0"><button class="chip add" type="button" data-measure-add>+ Maß</button></div>
+      <div class="ed-actions">
+        <p class="small error" id="gt-error" role="alert" hidden></p>
+        <button class="btn secondary" type="button" data-chart-back>Abbrechen</button>
+        <button class="btn" type="submit" id="gt-save">${chartEdit.isNew ? "Anlegen" : "Speichern"}</button>
+      </div>
+      ${chartEdit.isNew ? "" : `<button class="icon-link ed-archive" type="button" data-chart-delete>Größentabelle löschen</button>`}`;
+  }
+
+  // Entwurf -> Tabelle wie in groessentabellen.json (Fehlertext statt Tabelle, wenn etwas fehlt)
+  function chartFromDraft(d) {
+    const name = d.name.trim();
+    if (!name) return "Bitte einen Namen eintragen.";
+    const sizes = chartSizes(d);
+    if (!sizes.length) return "Bitte mindestens eine Größe eintragen.";
+    if (sizes.some((g) => /[:/]/.test(g))) return "Größen bitte ohne Doppelpunkt und Schrägstrich.";
+    if (new Set(sizes.map(sizeKey)).size !== sizes.length) return "Jede Größe nur einmal.";
+    const masse = d.masse.filter((m) => m.name.trim() || Object.values(m.werte).some((v) => String(v).trim()));
+    if (!masse.length) return "Bitte mindestens ein Maß eintragen.";
+    if (masse.some((m) => !m.name.trim())) return "Bitte jedem Maß einen Namen geben.";
+    const werte = [];
+    for (const m of masse) {
+      const row = sizes.map((g) => {
+        const v = String(m.werte[sizeKey(g)] ?? "").trim().replace(",", ".");
+        return v === "" ? null : /^\d+(\.\d+)?$/.test(v) ? Number(v) : NaN;
+      });
+      if (row.some((v) => Number.isNaN(v))) return `${m.name.trim()}: Werte bitte als Zahl, z. B. 58,5.`;
+      werte.push(row);
+    }
+    return {
+      name,
+      form: d.form,
+      hinweis: d.hinweis.trim(),
+      groessen: sizes,
+      masse: masse.map((m, i) => ({ kuerzel: m.kuerzel.trim(), name: m.name.trim(), beschreibung: m.beschreibung.trim(), werte: werte[i] })),
+    };
+  }
+  const slugOf = (name) => name.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24) || "tabelle";
+
+  function chartError(message) {
+    const el = $("gt-error");
+    if (!el) return toast(message);
+    el.hidden = !message;
+    el.textContent = message || "";
+    if (message) el.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
+  async function saveSizeCharts(next, button, message) {
+    if (button) button.disabled = true;
+    try {
+      const result = await api("POST", { aktion: "groessentabellen", tabellen: next });
+      sizeCharts = result.tabellen;
+      chartEdit = { id: null, fromProduct: chartEdit.fromProduct };
+      renderCharts();
+      window.scrollTo({ top: 0 });
+      toast(message);
+    } catch (err) {
+      if (button) button.disabled = false;
+      chartError("Nicht gespeichert: " + err.message);
+    }
+  }
+
+  $("chart-editor").addEventListener("input", (event) => {
+    if (!chartEdit?.d) return;
+    const el = event.target;
+    if (el.dataset.c) chartEdit.d[el.dataset.c] = el.value;
+    else if (el.dataset.m !== undefined) chartEdit.d.masse[Number(el.dataset.m)][el.dataset.k] = el.value;
+    else if (el.dataset.w !== undefined) chartEdit.d.masse[Number(el.dataset.w)].werte[el.dataset.size] = el.value;
+  });
+  $("chart-editor").addEventListener("change", (event) => {
+    // Größen geändert: Wertefelder neu zeichnen
+    if (chartEdit?.d && event.target.id === "gt-sizes") renderCharts();
+  });
+  $("chart-editor").addEventListener("click", (event) => {
+    if (!chartEdit) return;
+    const t = event.target;
+    if (t.closest("[data-charts-close]")) return closeCharts();
+    if (t.closest("[data-chart-back]")) {
+      chartEdit = { id: null, fromProduct: chartEdit.fromProduct };
+      renderCharts();
+      return window.scrollTo({ top: 0 });
+    }
+    const open = t.closest("[data-chart-open]");
+    if (open) return openChart(open.dataset.chartOpen);
+    if (t.closest("[data-chart-new]")) return openChart(null);
+    const d = chartEdit.d;
+    if (!d) return;
+    const preset = t.closest("[data-chart-preset]");
+    if (preset) {
+      d.groessen = SIZE_PRESETS[Number(preset.dataset.chartPreset)].join(", ");
+      return renderCharts();
+    }
+    if (t.closest("[data-measure-add]")) {
+      const used = d.masse.map((m) => m.kuerzel.trim().toUpperCase());
+      const next = "ABCDEFGH".split("").find((k) => !used.includes(k)) || "";
+      d.masse.push({ kuerzel: next, name: "", beschreibung: "", werte: {} });
+      renderCharts();
+      return $(`gt-n${d.masse.length - 1}`)?.focus();
+    }
+    const remove = t.closest("[data-measure-remove]");
+    if (remove) {
+      const m = d.masse[Number(remove.dataset.measureRemove)];
+      if (m.name.trim() && !confirm(`Maß „${m.name.trim()}“ mit allen Werten entfernen?`)) return;
+      d.masse.splice(Number(remove.dataset.measureRemove), 1);
+      return renderCharts();
+    }
+    if (t.closest("[data-chart-delete]")) {
+      const used = chartUsers(chartEdit.id);
+      const note = used.length ? `\n\nGenutzt von: ${used.map((p) => p.name).join(", ")}. Dort verschwindet dann der Link „Größentabelle“.` : "";
+      if (!confirm(`Größentabelle „${sizeCharts[chartEdit.id].name}“ löschen?${note}`)) return;
+      const next = { ...sizeCharts };
+      delete next[chartEdit.id];
+      saveSizeCharts(next, t.closest("[data-chart-delete]"), "Größentabelle gelöscht");
+    }
+  });
+  $("chart-editor").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!chartEdit?.d) return;
+    const chart = chartFromDraft(chartEdit.d);
+    if (typeof chart === "string") return chartError(chart);
+    chartError("");
+    let id = chartEdit.id;
+    if (chartEdit.isNew) {
+      const base = slugOf(chart.name);
+      id = base;
+      for (let n = 2; sizeCharts[id]; n++) id = `${base}-${n}`;
+    }
+    saveSizeCharts({ ...sizeCharts, [id]: chart }, $("gt-save"), chartEdit.isNew ? "Größentabelle angelegt" : "Größentabelle gespeichert");
   });
 
   // Archivieren (aus dem Shop nehmen) bzw. wiederherstellen
