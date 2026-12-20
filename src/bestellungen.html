@@ -1843,7 +1843,6 @@ body.editing .topbar, body.editing #search { display: none !important; }
             ${fieldRow("pe-pre", "Versand ab", dateField("pe-pre", "vorVersand"))}
             ${fieldRow("pe-until", "Bestellbar bis", dateField("pe-until", "vorBis"))}
           </div>
-          <p class="field-hint" style="margin:0">Nur für Vorbestellungen, beides optional (× leert das Feld). Nach „Bestellbar bis“ ist das Produkt offline.</p>
           <div class="ed-two">
             ${fieldRow("pe-new", "Neu seit", dateField("pe-new", "neu_seit"))}
             ${fieldRow("pe-sort", "Sortierung", `<input class="field num" id="pe-sort" data-f="sortierung" type="text" inputmode="numeric" placeholder="999" value="${val("sortierung")}">`)}
