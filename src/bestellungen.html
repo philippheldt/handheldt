@@ -84,7 +84,7 @@ button:disabled { opacity: 0.5; cursor: progress; }
 .login input { padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: var(--standard-radius); background: var(--frame); }
 .error { color: var(--alert); }
 
-/* Kopf: Abmelden links, Titel mittig, Suche rechts */
+/* Kopf: Menü links, Titel mittig, Suche rechts */
 .topbar { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin-bottom: var(--gap-2); }
 .topbar h1 { font-size: 1rem; font-weight: 700; text-align: center; }
 /* Tab-Leiste: schwebt unten wie die Leiste in iOS-Apps */
@@ -113,7 +113,7 @@ button:disabled { opacity: 0.5; cursor: progress; }
 /* ---------- Abstände: 8 px innerhalb einer Gruppe, 24 px zwischen Gruppen, 32 px zwischen Bereichen ---------- */
 .stack-1 > * + * { margin-top: var(--gap-1); }
 
-/* ---------- Überblick: Kacheln, Verlauf, EÜR ---------- */
+/* ---------- Überblick: Kacheln, Verlauf ---------- */
 .overview { margin-bottom: var(--gap-4); }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: var(--gap-1); }
 .stat { position: relative; background: var(--frame); border-radius: var(--standard-radius); padding: 14px 16px; }
@@ -150,22 +150,20 @@ button.stat[aria-expanded="true"] .chart-icon { color: var(--primary-color); }
 .chart-tip b { font-weight: 700; }
 .chart-tip .prev { opacity: 0.75; }
 
-/* EÜR: kleiner Link mit Tabellen-Icon direkt unter den Kacheln */
-.overview-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 12px; margin-top: var(--gap-1); }
+/* Kleiner Link mit Icon */
 .icon-link { display: inline-flex; align-items: center; gap: 6px; padding: 6px 4px; border: 0; background: none; color: var(--muted); font-size: 0.85rem; font-weight: 500; cursor: pointer; }
 .icon-link svg { width: 17px; height: 17px; }
 .icon-link:hover, .icon-link[aria-expanded="true"] { color: var(--primary-color); }
-.export { margin-top: var(--gap-1); display: grid; gap: var(--gap-2); }
+.export { display: grid; gap: var(--gap-2); }
 .export h2 { font-size: 1.05rem; }
 .export p { margin: 0; }
 .export .stack-1 > * + * { margin-top: var(--gap-1); }
 /* Urlaubsmodus */
-.icon-link.on { color: var(--primary-color); font-weight: 700; }
 .vacation-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap-1); }
 .vacation-list li { display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 16px; border-radius: var(--standard-radius); background: var(--secondary-color); }
 .vacation-list li > div { flex: 1; min-width: 0; }
 .vacation-list .small { overflow-wrap: anywhere; }
-.vacation-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-1); }
+.vacation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-1); }
 .vacation-grid label { display: block; margin-bottom: 4px; font-size: 0.875rem; font-weight: 600; }
 .vacation-grid .wide { grid-column: 1 / -1; }
 
@@ -355,6 +353,8 @@ body.editing .topbar, body.editing #search { display: none !important; }
 .list-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: calc(-1 * var(--gap-1)) 0 var(--gap-2); }
 .list-bar .list-mode { margin: 0; }
 .list-bar .icon-link { margin-right: -4px; }
+.list-bar .list-mode, .list-bar .icon-link { white-space: nowrap; }
+.list-bar svg { flex: none; }
 
 /* ---------- Rechnung von Hand ---------- */
 .invoice { display: grid; gap: var(--gap-4); }
@@ -394,6 +394,25 @@ body.editing .topbar, body.editing #search { display: none !important; }
 .sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(12, 11, 33, 0.35); display: flex; align-items: flex-end; justify-content: center; }
 .sheet { width: 100%; max-width: 480px; background: var(--frame); border-radius: 14px 14px 0 0; padding: 20px max(20px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); display: grid; gap: var(--gap-3); box-shadow: 0 -10px 40px rgba(12, 11, 33, 0.2); }
 @media (min-width: 560px) { .sheet-backdrop { align-items: center; } .sheet { border-radius: 14px; } }
+.sheet, .export { grid-template-columns: minmax(0, 1fr); }
+.vacation-grid .field { min-width: 0; }
+.sheet { max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 24px); overflow-y: auto; overscroll-behavior: contain; }
+.sheet-head { display: flex; align-items: center; gap: 4px; margin-left: -12px; }
+/* Menü */
+.menu { display: grid; }
+.menu-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.menu-row:last-child { border-bottom: 0; }
+.menu-row > span:not(.switch) { flex: 1; min-width: 0; }
+.menu-row strong, .menu-row small { display: block; }
+.menu-row strong { font-weight: 600; }
+.menu-row small { font-size: 0.85rem; color: var(--muted); }
+.menu-row svg { width: 22px; height: 22px; flex: none; }
+.menu-row > span + svg { width: 18px; height: 18px; color: var(--muted); }
+.menu #push-status { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.switch { flex: none; width: 46px; height: 28px; padding: 3px; border-radius: 14px; background: #a8a59c; transition: background 0.2s; }
+.switch::after { content: ""; display: block; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform 0.2s; }
+[aria-checked="true"] > .switch { background: var(--primary-color); }
+[aria-checked="true"] > .switch::after { transform: translateX(18px); }
 .sheet h2 { font-size: 1.15rem; }
 .sheet .sub { margin: 4px 0 0; color: var(--muted); font-size: 0.875rem; }
 .sheet label.field-label { display: block; margin-bottom: 6px; font-size: 0.875rem; font-weight: 600; }
@@ -407,7 +426,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
 .ship-hint { display: flex; gap: 10px; align-items: flex-start; margin-top: var(--gap-2); padding: 12px 14px; border-radius: var(--standard-radius); border: 1px dashed var(--line); font-size: 0.875rem; line-height: 1.4; }
 .ship-hint svg { width: 20px; height: 20px; flex: none; margin-top: 1px; color: var(--muted); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
-.toast { position: fixed; z-index: 40; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--primary-color); color: var(--secondary-color); padding: 0.6rem 1.1rem; border-radius: var(--standard-radius); font-weight: 500; box-shadow: 0 10px 40px rgba(12, 11, 33, 0.25); }
+.toast { position: fixed; z-index: 60; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--primary-color); color: var(--secondary-color); padding: 0.6rem 1.1rem; border-radius: var(--standard-radius); font-weight: 500; box-shadow: 0 10px 40px rgba(12, 11, 33, 0.25); }
 /* Handy: Tab-Leiste über die volle Breite, Sortierknopf rechts darüber */
 @media (max-width: 560px) {
   .dock { left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); transform: none; width: auto; max-width: none; flex-direction: column-reverse; align-items: flex-end; gap: 10px; }
@@ -440,8 +459,8 @@ body.editing .topbar, body.editing #search { display: none !important; }
 
   <div id="app" hidden>
     <header class="topbar">
-      <button class="icon-button" id="logout" type="button" aria-label="Abmelden" title="Abmelden">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>
+      <button class="icon-button" id="menu-toggle" type="button" aria-label="Menü" title="Menü" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
       <h1>Bestellungen</h1>
       <button class="icon-button" id="search-toggle" type="button" aria-label="Suchen" title="Suchen" aria-expanded="false" aria-controls="search">
@@ -462,57 +481,6 @@ body.editing .topbar, body.editing #search { display: none !important; }
           <div class="chart-wrap" id="chart-wrap"></div>
           <div class="visually-hidden"><table id="chart-table"></table></div>
         </section>
-        <div class="overview-links">
-          <button class="icon-link" id="push-toggle" type="button" aria-pressed="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>
-            <span id="push-toggle-text">Mitteilungen</span>
-          </button>
-          <button class="icon-link" id="vacation-toggle" type="button" aria-expanded="false" aria-controls="vacation">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M3.5 11a8.5 8 0 0 1 17 0z"/><path d="M7 21h10"/></svg>
-            <span id="vacation-toggle-text">Urlaub</span>
-          </button>
-          <button class="icon-link" id="export-toggle" type="button" aria-expanded="false" aria-controls="export">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/></svg>
-            EÜR-Export
-          </button>
-        </div>
-        <p class="small muted" id="push-status" role="status" hidden></p>
-        <form class="white-frame export" id="export" hidden>
-          <div class="stack-1">
-            <h2>Einnahmen für die EÜR</h2>
-            <p class="small muted">Excel-Datei mit allen Zahlungen, Erstattungen und Stripe-Gebühren des Jahres, Spenden separat, dazu eine Monatsübersicht.</p>
-          </div>
-          <div class="stack-1">
-            <select class="field" id="export-year" aria-label="Jahr"></select>
-            <button class="btn" id="export-download" type="submit">Excel herunterladen</button>
-          </div>
-          <p class="small" id="export-status" role="status" hidden></p>
-        </form>
-        <form class="white-frame export" id="vacation" hidden>
-          <div class="stack-1">
-            <h2>Urlaub planen</h2>
-            <p class="small muted">Im Urlaub wird nichts verschickt. Die Website zeigt vorher ein Banner, Lieferzeiten an Produktseite,
-              Warenkorb und Kasse verschieben sich automatisch. Änderungen sind nach ca. 3 Minuten im Shop sichtbar.</p>
-          </div>
-          <ul class="vacation-list" id="vacation-list"></ul>
-          <div class="vacation-grid">
-            <div><label for="vacation-from">Erster Urlaubstag</label><input class="field" id="vacation-from" type="date" required></div>
-            <div><label for="vacation-to">Letzter Urlaubstag</label><input class="field" id="vacation-to" type="date" required></div>
-            <div class="wide"><label for="vacation-lead">Banner zeigen ab</label>
-              <select class="field" id="vacation-lead">
-                <option value="0">erstem Urlaubstag</option>
-                <option value="3">3 Tage vorher</option>
-                <option value="7">1 Woche vorher</option>
-                <option value="14" selected>2 Wochen vorher</option>
-                <option value="21">3 Wochen vorher</option>
-                <option value="28">4 Wochen vorher</option>
-              </select></div>
-            <div class="wide"><label for="vacation-text">Eigener Banner-Text (optional)</label>
-              <input class="field" id="vacation-text" type="text" maxlength="90" placeholder="Standard: Urlaub vom … bis … – in dieser Zeit kein Versand"></div>
-          </div>
-          <button class="btn" id="vacation-save" type="submit">Urlaub speichern</button>
-          <p class="small" id="vacation-status" role="status" hidden></p>
-        </form>
       </div>
       <div class="segmented" role="group" aria-label="Bestellungen filtern">
         <button type="button" data-status="offen" aria-pressed="true">Offen<span class="count" data-count="offen"></span></button>
@@ -602,6 +570,71 @@ body.editing .topbar, body.editing #search { display: none !important; }
   <p class="error" id="load-error" hidden></p>
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
+<!-- Menü (Knopf oben links): Mitteilungen, Urlaub, EÜR-Export, Abmelden -->
+<div class="sheet-backdrop" id="menu-sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Menü">
+    <div class="menu" id="menu-list">
+      <button class="menu-row" id="push-toggle" type="button" role="switch" aria-checked="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>
+        <span><strong>Mitteilungen</strong><small id="push-toggle-text">Bei neuen Bestellungen</small></span>
+        <span class="switch" aria-hidden="true"></span>
+      </button>
+      <p class="small muted" id="push-status" role="status" hidden></p>
+      <button class="menu-row" id="vacation-toggle" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M3.5 11a8.5 8 0 0 1 17 0z"/><path d="M7 21h10"/></svg>
+        <span><strong>Urlaub</strong><small id="vacation-toggle-text">Keiner geplant</small></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="menu-row" id="export-toggle" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/></svg>
+        <span><strong>EÜR-Export</strong><small>Einnahmen eines Jahres als Excel</small></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button class="menu-row" id="logout" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>
+        <span><strong>Abmelden</strong></span>
+        
+      </button>
+    </div>
+    <form class="export" id="export" hidden>
+      <div class="stack-1">
+        <div class="sheet-head"><button class="icon-button" type="button" data-menu-back aria-label="Zurück zum Menü" title="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Einnahmen für die EÜR</h2></div>
+        <p class="small muted">Excel-Datei mit allen Zahlungen, Erstattungen und Stripe-Gebühren des Jahres, Spenden separat, dazu eine Monatsübersicht.</p>
+      </div>
+      <div class="stack-1">
+        <select class="field" id="export-year" aria-label="Jahr"></select>
+        <button class="btn" id="export-download" type="submit">Excel herunterladen</button>
+      </div>
+      <p class="small" id="export-status" role="status" hidden></p>
+    </form>
+    <form class="export" id="vacation" hidden>
+      <div class="stack-1">
+        <div class="sheet-head"><button class="icon-button" type="button" data-menu-back aria-label="Zurück zum Menü" title="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Urlaub planen</h2></div>
+        <p class="small muted">Im Urlaub wird nichts verschickt. Die Website zeigt vorher ein Banner, Lieferzeiten an Produktseite,
+          Warenkorb und Kasse verschieben sich automatisch. Änderungen sind nach ca. 3 Minuten im Shop sichtbar.</p>
+      </div>
+      <ul class="vacation-list" id="vacation-list"></ul>
+      <div class="vacation-grid">
+        <div><label for="vacation-from">Erster Urlaubstag</label><input class="field" id="vacation-from" type="date" required></div>
+        <div><label for="vacation-to">Letzter Urlaubstag</label><input class="field" id="vacation-to" type="date" required></div>
+        <div class="wide"><label for="vacation-lead">Banner zeigen ab</label>
+          <select class="field" id="vacation-lead">
+            <option value="0">erstem Urlaubstag</option>
+            <option value="3">3 Tage vorher</option>
+            <option value="7">1 Woche vorher</option>
+            <option value="14" selected>2 Wochen vorher</option>
+            <option value="21">3 Wochen vorher</option>
+            <option value="28">4 Wochen vorher</option>
+          </select></div>
+        <div class="wide"><label for="vacation-text">Eigener Banner-Text (optional)</label>
+          <input class="field" id="vacation-text" type="text" maxlength="90" placeholder="Standard: Urlaub vom … bis … – in dieser Zeit kein Versand"></div>
+      </div>
+      <button class="btn" id="vacation-save" type="submit">Urlaub speichern</button>
+      <p class="small" id="vacation-status" role="status" hidden></p>
+    </form>
+    <button class="btn secondary" id="menu-close" type="button">Schließen</button>
+  </div>
+</div>
 <div class="sheet-backdrop" id="ship-sheet" hidden>
   <form class="sheet" id="ship-form" role="dialog" aria-modal="true" aria-labelledby="ship-title">
     <div>
@@ -1151,8 +1184,8 @@ body.editing .topbar, body.editing #search { display: none !important; }
 
   const SORT_TEXT = {
     versand: "Bald raus zuerst",
-    neu: "Nach Bestelldatum, neueste zuerst",
-    produkte: "Nach Produkten: was hergestellt werden muss",
+    neu: "Neueste zuerst",
+    produkte: "Nach Produkten",
   };
 
   function render() {
@@ -1359,7 +1392,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
   let startY = null;
   let pulled = 0;
   window.addEventListener("touchstart", (e) => {
-    startY = window.scrollY <= 0 && !$("app").hidden && !loading ? e.touches[0].clientY : null;
+    startY = window.scrollY <= 0 && !e.target.closest(".sheet-backdrop") && !$("app").hidden && !loading ? e.touches[0].clientY : null;
     pulled = 0;
   }, { passive: true });
   window.addEventListener("touchmove", (e) => {
@@ -1400,11 +1433,28 @@ body.editing .topbar, body.editing #search { display: none !important; }
   for (let y = thisYear; y >= 2024; y--) $("export-year").add(new Option(String(y), String(y)));
   // Im Januar ist meist das Vorjahr gemeint
   if (new Date().getMonth() === 0) $("export-year").value = String(thisYear - 1);
-  $("export-toggle").addEventListener("click", () => {
-    const open = $("export").hidden;
-    $("export").hidden = !open;
-    $("export-toggle").setAttribute("aria-expanded", String(open));
+  // Menü oben links: Liste, daraus öffnen sich „Urlaub“ und „EÜR-Export“ im selben Fenster
+  function showMenu(panel) {
+    for (const id of ["menu-list", "vacation", "export"]) $(id).hidden = id !== panel;
+    $("menu-sheet").hidden = false;
+  }
+  function closeMenu() {
+    if ($("menu-sheet").hidden) return;
+    $("menu-sheet").hidden = true;
+    $("menu-toggle").focus();
+  }
+  $("menu-toggle").addEventListener("click", () => {
+    pushStatus("");
+    showMenu("menu-list");
+    $("push-toggle").focus({ focusVisible: false });
   });
+  $("menu-close").addEventListener("click", closeMenu);
+  $("menu-sheet").addEventListener("click", (e) => {
+    if (e.target === $("menu-sheet")) closeMenu();
+    else if (e.target.closest("[data-menu-back]")) showMenu("menu-list");
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+  $("export-toggle").addEventListener("click", () => showMenu("export"));
   $("export").addEventListener("submit", async (event) => {
     event.preventDefault();
     const year = $("export-year").value;
@@ -2665,9 +2715,8 @@ body.editing .topbar, body.editing #search { display: none !important; }
   const kurz = (iso) => isoDatum(iso);
   function renderVacations() {
     const running = vacations.find((v) => v.von <= todayIso && v.bis >= todayIso);
-    $("vacation-toggle-text").textContent = running ? `Im Urlaub bis ${kurz(running.bis)}`
-      : vacations.length ? `Urlaub ab ${kurz(vacations[0].von)}` : "Urlaub";
-    $("vacation-toggle").classList.toggle("on", vacations.length > 0);
+    $("vacation-toggle-text").textContent = running ? `Läuft bis ${kurz(running.bis)}`
+      : vacations.length ? `Ab ${kurz(vacations[0].von)}` : "Keiner geplant";
     $("vacation-list").innerHTML = vacations.length
       ? vacations.map((v, i) => `
         <li>
@@ -2702,11 +2751,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
       $("vacation-save").disabled = false;
     }
   }
-  $("vacation-toggle").addEventListener("click", () => {
-    const open = $("vacation").hidden;
-    $("vacation").hidden = !open;
-    $("vacation-toggle").setAttribute("aria-expanded", String(open));
-  });
+  $("vacation-toggle").addEventListener("click", () => showMenu("vacation"));
   $("vacation-from").addEventListener("change", () => {
     $("vacation-to").min = $("vacation-from").value;
     if ($("vacation-to").value && $("vacation-to").value < $("vacation-from").value) $("vacation-to").value = $("vacation-from").value;
@@ -2754,9 +2799,8 @@ body.editing .topbar, body.editing #search { display: none !important; }
   function setPush(on) {
     pushOn = on;
     try { on ? localStorage.setItem(PUSH_KEY, "an") : localStorage.removeItem(PUSH_KEY); } catch (e) {}
-    $("push-toggle").classList.toggle("on", on);
-    $("push-toggle").setAttribute("aria-pressed", String(on));
-    $("push-toggle-text").textContent = on ? "Mitteilungen an" : "Mitteilungen";
+    $("push-toggle").setAttribute("aria-checked", String(on));
+    $("push-toggle-text").textContent = on ? "An für dieses Gerät" : "Bei neuen Bestellungen";
   }
   function pushStatus(text, isError) {
     $("push-status").hidden = !text;
@@ -2842,6 +2886,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
   setPush(pushOn);
 
   $("logout").addEventListener("click", () => {
+    closeMenu();
     // Ohne Anmeldung keine Bestelldaten mehr auf dieses Gerät
     unsubscribePush().catch(() => {});
     pushSynced = false;
