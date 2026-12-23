@@ -336,7 +336,7 @@ Das Passwort bleibt im Browser gespeichert, bis man auf „Abmelden“ klickt.
 
 ### Push-Benachrichtigung bei neuen Bestellungen
 
-In der Bestellübersicht unter den Kacheln auf **Mitteilungen** tippen und erlauben. Zur Kontrolle kommt
+In der Bestellübersicht oben links das Menü öffnen, **Mitteilungen** einschalten und erlauben. Zur Kontrolle kommt
 sofort eine Test-Mitteilung, danach bei jeder bezahlten Bestellung und bei „Abholen und bar bezahlen“ eine mit
 Betrag, Name und Artikeln. Von Hand angelegte Rechnungen melden sich nicht.
 
@@ -350,7 +350,7 @@ Betrag, Name und Artikeln. Von Hand angelegte Rechnungen melden sich nicht.
 
 ### EÜR-Export (Einnahmen eines Jahres als Excel)
 
-In der Bestellübersicht oben rechts **EÜR-Export** → Jahr wählen → **Excel herunterladen**.
+In der Bestellübersicht oben links im Menü **EÜR-Export** → Jahr wählen → **Excel herunterladen**.
 Die Datei `handheldt-EUER-<Jahr>.xlsx` hat drei Blätter:
 
 - **Einnahmen:** jede Zahlung, Erstattung und Stripe-Gebühr des Jahres mit Datum, Beleg-Nr.,
@@ -395,7 +395,7 @@ Ebenfalls im Tab **Produkte**:
 
 ### Urlaub planen (Urlaubsmodus)
 
-In der Bestellübersicht unter den Kacheln auf **Urlaub** tippen, ersten und letzten Urlaubstag
+In der Bestellübersicht oben links im Menü auf **Urlaub** tippen, ersten und letzten Urlaubstag
 wählen und speichern. Es lassen sich mehrere Urlaube im Voraus planen (bis zu 5); vergangene
 verschwinden von selbst. Dann passiert automatisch:
 
