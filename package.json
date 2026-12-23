@@ -12,7 +12,8 @@
   "description": "Website von handheldt – Siebdruck und Design",
   "dependencies": {
     "exceljs": "^4.4.0",
-    "stripe": "^22.2.0"
+    "stripe": "^22.2.0",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@11ty/eleventy": "^3.1.7",

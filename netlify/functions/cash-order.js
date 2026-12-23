@@ -3,10 +3,12 @@
 // Legt in Stripe eine offene Rechnung an (Zahlung außerhalb von Stripe), zieht den Bestand sofort ab
 // (Reservierung) und schickt dem Kunden die Rechnung als Bestellbestätigung per E-Mail.
 // In der Bestellübersicht wird sie mit „Bar bezahlt“ abgeschlossen oder mit „Stornieren“ zurückgenommen.
-// Benachrichtigung an handheldt über das Netlify-Formular „barzahlung“ (abholung-danke.html).
+// Benachrichtigung an handheldt über das Netlify-Formular „barzahlung“ (abholung-danke.html)
+// und als Push aufs Handy (netlify/lib/push.js).
 import Stripe from "stripe";
 import { changeStock, loadCatalog } from "../lib/catalog.js";
 import { checkCart, formatDate, optionTexts, unitAmountFor } from "../lib/order.js";
+import { notifyOrder } from "../lib/push.js";
 import { loadUrlaub, nextShipDay, vacationInfo } from "../lib/urlaub.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
@@ -140,17 +142,19 @@ export const handler = async (event) => {
     }
 
     const siteUrl = process.env.URL || "https://handheldt.de";
-    await notify(siteUrl, {
+    const positionen = items.map(
+      (item, index) => `${item.quantity}× ${[products[index].title, ...optionTexts(products[index], item)].join(" · ")}`,
+    );
+    const mail = notify(siteUrl, {
       nummer: invoice.number || invoice.id,
       name,
       email,
       telefon: phone,
       summe: euro(subtotal),
-      positionen: items
-        .map((item, index) => `${item.quantity}× ${[products[index].title, ...optionTexts(products[index], item)].join(" · ")}`)
-        .join("\n"),
+      positionen: positionen.join("\n"),
       vorbestellung: preorderDate ? formatDate(preorderDate) : "",
     });
+    await Promise.all([mail, notifyOrder(stripe, { id: invoice.id, name, summe: subtotal, positionen, bar: true })]);
 
     return {
       statusCode: 200,

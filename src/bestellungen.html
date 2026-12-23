@@ -12,6 +12,7 @@ sitemapExclude: true
 <title>Bestellungen | handheldt intern</title>
 <link rel="icon" href="/img/favicon_3.png" type="image/png">
 <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-bestellungen.png?v=2">
+<link rel="manifest" href="/bestellungen.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Bestellungen">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -150,7 +151,7 @@ button.stat[aria-expanded="true"] .chart-icon { color: var(--primary-color); }
 .chart-tip .prev { opacity: 0.75; }
 
 /* EÜR: kleiner Link mit Tabellen-Icon direkt unter den Kacheln */
-.overview-links { display: flex; justify-content: flex-end; gap: 12px; margin-top: var(--gap-1); }
+.overview-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 12px; margin-top: var(--gap-1); }
 .icon-link { display: inline-flex; align-items: center; gap: 6px; padding: 6px 4px; border: 0; background: none; color: var(--muted); font-size: 0.85rem; font-weight: 500; cursor: pointer; }
 .icon-link svg { width: 17px; height: 17px; }
 .icon-link:hover, .icon-link[aria-expanded="true"] { color: var(--primary-color); }
@@ -462,6 +463,10 @@ body.editing .topbar, body.editing #search { display: none !important; }
           <div class="visually-hidden"><table id="chart-table"></table></div>
         </section>
         <div class="overview-links">
+          <button class="icon-link" id="push-toggle" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>
+            <span id="push-toggle-text">Mitteilungen</span>
+          </button>
           <button class="icon-link" id="vacation-toggle" type="button" aria-expanded="false" aria-controls="vacation">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M3.5 11a8.5 8 0 0 1 17 0z"/><path d="M7 21h10"/></svg>
             <span id="vacation-toggle-text">Urlaub</span>
@@ -471,6 +476,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
             EÜR-Export
           </button>
         </div>
+        <p class="small muted" id="push-status" role="status" hidden></p>
         <form class="white-frame export" id="export" hidden>
           <div class="stack-1">
             <h2>Einnahmen für die EÜR</h2>
@@ -663,6 +669,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
   let orders = [];
   let mailEnabled = false;
   let vacations = [];
+  let serverPushKey = "";
   // Tabs: Bestellungen (mit Umschalter Offen/Verschickt), Bestand, Rechnung
   let view = "bestellungen";
   let status = "offen";
@@ -715,6 +722,8 @@ body.editing .topbar, body.editing #search { display: none !important; }
       mailEnabled = Boolean(data.mailAktiv);
       vacations = data.urlaub || [];
       renderVacations();
+      serverPushKey = data.pushKey || "";
+      syncPush();
       $("login").hidden = true;
       $("app").hidden = false;
       $("tabbar").hidden = false;
@@ -2735,7 +2744,107 @@ body.editing .topbar, body.editing #search { display: none !important; }
     saveVacations(vacations.filter((_, i) => i !== index), "Urlaub gelöscht");
   });
 
+  // ---------- Push-Benachrichtigungen bei neuen Bestellungen (netlify/lib/push.js, push-sw.js) ----------
+  // Merkt sich, dass dieses Gerät eingeschaltet ist: fehlt die Anmeldung beim Browser später
+  // (z. B. nach einem Update), wird sie beim Öffnen automatisch erneuert.
+  const PUSH_KEY = "handheldt_bestellungen_push";
+  let pushOn = false;
+  try { pushOn = localStorage.getItem(PUSH_KEY) === "an"; } catch (e) {}
+  const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  function setPush(on) {
+    pushOn = on;
+    try { on ? localStorage.setItem(PUSH_KEY, "an") : localStorage.removeItem(PUSH_KEY); } catch (e) {}
+    $("push-toggle").classList.toggle("on", on);
+    $("push-toggle").setAttribute("aria-pressed", String(on));
+    $("push-toggle-text").textContent = on ? "Mitteilungen an" : "Mitteilungen";
+  }
+  function pushStatus(text, isError) {
+    $("push-status").hidden = !text;
+    $("push-status").className = "small " + (isError ? "error" : "muted");
+    $("push-status").textContent = text || "";
+  }
+  async function pushRegistration() {
+    await navigator.serviceWorker.register("/push-sw.js", { scope: "/bestellungen" });
+    return navigator.serviceWorker.ready;
+  }
+  async function subscribePush(test) {
+    if (!serverPushKey) throw new Error("Bitte die Seite neu laden.");
+    const registration = await pushRegistration();
+    const raw = atob(serverPushKey.replace(/-/g, "+").replace(/_/g, "/"));
+    const key = Uint8Array.from(raw, (c) => c.charCodeAt(0));
+    let sub = await registration.pushManager.getSubscription();
+    // Mit altem Server-Schlüssel angemeldet: neu anmelden
+    const used = sub?.options?.applicationServerKey && new Uint8Array(sub.options.applicationServerKey);
+    if (used && (used.length !== key.length || used.some((b, i) => b !== key[i]))) {
+      await sub.unsubscribe();
+      sub = null;
+    }
+    sub ||= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    const { endpoint, keys } = sub.toJSON();
+    await api("POST", { aktion: "push_an", endpoint, p256dh: keys.p256dh, auth: keys.auth, test });
+  }
+  async function unsubscribePush() {
+    setPush(false);
+    if (!pushSupported) return;
+    const registration = await navigator.serviceWorker.getRegistration("/bestellungen.html");
+    const sub = await registration?.pushManager.getSubscription();
+    if (!sub) return;
+    // Beim Browser abmelden genügt: der Server trägt das Gerät spätestens bei der nächsten Bestellung aus
+    await sub.unsubscribe();
+    return sub.endpoint;
+  }
+  // Einmal je Öffnen: Anmeldung prüfen und bei Bedarf erneuern
+  let pushSynced = false;
+  async function syncPush() {
+    if (pushSynced || !pushOn || !pushSupported) return;
+    pushSynced = true;
+    if (Notification.permission !== "granted") return setPush(false);
+    try {
+      await subscribePush(false);
+    } catch (err) {
+      pushStatus("Mitteilungen konnten nicht erneuert werden: " + err.message, true);
+    }
+  }
+  $("push-toggle").addEventListener("click", async () => {
+    pushStatus("");
+    if (!pushSupported) {
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      return pushStatus(ios
+        ? "Mitteilungen gehen auf dem iPhone nur in der Homescreen-App (ab iOS 16.4): diese Seite in Safari öffnen → Teilen → „Zum Home-Bildschirm“ und dort öffnen. Ist das schon die Homescreen-App, bitte das Symbol einmal löschen und neu hinzufügen."
+        : "Dieser Browser unterstützt keine Mitteilungen.", true);
+    }
+    if (pushOn && !confirm("Mitteilungen auf diesem Gerät ausschalten?")) return;
+    $("push-toggle").disabled = true;
+    try {
+      if (pushOn) {
+        const endpoint = await unsubscribePush();
+        if (endpoint) await api("POST", { aktion: "push_aus", endpoint });
+        toast("Mitteilungen aus");
+      } else if ((await Notification.requestPermission()) !== "granted") {
+        pushStatus("Mitteilungen sind für diese App nicht erlaubt. Einschalten in den Einstellungen des Geräts unter Mitteilungen → Bestellungen.", true);
+      } else {
+        await subscribePush(true);
+        pushSynced = true;
+        setPush(true);
+        toast("Mitteilungen an – Test ist unterwegs");
+      }
+    } catch (err) {
+      pushStatus("Das hat nicht geklappt: " + err.message, true);
+    } finally {
+      $("push-toggle").disabled = false;
+    }
+  });
+  if (pushSupported) {
+    navigator.serviceWorker.addEventListener("message", (event) => {
+      if (event.data === "neue-bestellung" && pw) load();
+    });
+  }
+  setPush(pushOn);
+
   $("logout").addEventListener("click", () => {
+    // Ohne Anmeldung keine Bestelldaten mehr auf dieses Gerät
+    unsubscribePush().catch(() => {});
+    pushSynced = false;
     pw = "";
     try { localStorage.removeItem(KEY); } catch (e) {}
     orders = [];

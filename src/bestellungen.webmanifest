@@ -1,0 +1,15 @@
+{
+  "id": "/bestellungen.html",
+  "name": "handheldt Bestellungen",
+  "short_name": "Bestellungen",
+  "lang": "de",
+  "start_url": "/bestellungen.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8f7f4",
+  "theme_color": "#f8f7f4",
+  "icons": [
+    { "src": "/img/icons/apple-touch-icon-bestellungen.png?v=2", "sizes": "180x180", "type": "image/png" },
+    { "src": "/img/icons/icon-bestellungen-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

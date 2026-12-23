@@ -334,6 +334,20 @@ Einmalig einrichten: Netlify → **Project configuration → Environment variabl
 `BESTELLUNGEN_PASSWORT` mit dem Team-Passwort (Scope: Functions), danach neu deployen.
 Das Passwort bleibt im Browser gespeichert, bis man auf „Abmelden“ klickt.
 
+### Push-Benachrichtigung bei neuen Bestellungen
+
+In der Bestellübersicht unter den Kacheln auf **Mitteilungen** tippen und erlauben. Zur Kontrolle kommt
+sofort eine Test-Mitteilung, danach bei jeder bezahlten Bestellung und bei „Abholen und bar bezahlen“ eine mit
+Betrag, Name und Artikeln. Von Hand angelegte Rechnungen melden sich nicht.
+
+- **iPhone:** geht nur in der Homescreen-App (ab iOS 16.4), nicht im Safari-Tab. Wurde das Symbol vor dieser
+  Funktion angelegt und klappt es nicht: Symbol löschen, `handheldt.de/bestellungen.html` in Safari öffnen,
+  **Teilen → Zum Home-Bildschirm**, dort neu anmelden.
+- Jedes Gerät schaltet sich selbst ein und aus (bis zu 8). **Abmelden** schaltet die Mitteilungen auf dem Gerät aus.
+- Voraussetzung ist der Stripe-Webhook (siehe „Einmalig einrichten: Webhook für das automatische Abziehen“).
+  Weitere Einstellungen in Netlify sind nicht nötig.
+- Wird `STRIPE_SECRET_KEY` getauscht, danach auf jedem Gerät einmal die Bestellübersicht öffnen.
+
 ### EÜR-Export (Einnahmen eines Jahres als Excel)
 
 In der Bestellübersicht oben rechts **EÜR-Export** → Jahr wählen → **Excel herunterladen**.
