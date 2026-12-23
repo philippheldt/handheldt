@@ -4,6 +4,8 @@
 // POST -> Bestellung als verschickt / nicht verschickt markieren, interne Notiz speichern,
 //         Abholung: erst { abholbereit: true, mail } (Mail „liegt zur Abholung bereit“), dann { versendet: true } = abgeholt,
 //         mit { aktion: "urlaub", urlaub: [...] } geplante Urlaube speichern (Urlaubsmodus, netlify/lib/urlaub.js)
+// POST { aktion: "push_an", endpoint, p256dh, auth, test } / { aktion: "push_aus", endpoint } -> Push-Benachrichtigungen
+//         für dieses Gerät ein- oder ausschalten (netlify/lib/push.js)
 // GET ?groessentabellen=1 -> gespeicherte Größentabellen (null = Standard aus src/groessentabellen.json),
 // POST { aktion: "groessentabellen", tabellen: {...} } -> alle Größentabellen speichern (netlify/lib/groessentabellen.js)
 // GET ?bestand=1 -> Bestandsliste aller Shop-Produkte; POST { aktion: "bestand", produktId, bestand, vorher }
@@ -20,6 +22,7 @@ import Stripe from "stripe";
 import { changeStock, formatStock, parseStock, toShopProduct } from "../lib/catalog.js";
 import { loadEur } from "../lib/eur.js";
 import { buildEurWorkbook } from "../lib/eur-xlsx.js";
+import { pushKey, subscribe, unsubscribe } from "../lib/push.js";
 import { buildMail, mailAktiv, sendMail } from "../lib/versandmail.js";
 import { versandVorschlag } from "../lib/versand.js";
 import { loadUrlaub, saveUrlaub } from "../lib/urlaub.js";
@@ -794,11 +797,19 @@ export const handler = async (event) => {
       const bestellungen = [...shop, ...rechnungen]
         .map((o) => ({ ...o, versandvorschlag: o.versendet ? null : versandVorschlag(o, products) }))
         .sort((a, b) => b.datum - a.datum);
-      return json(200, { bestellungen, urlaub, stand: Math.floor(Date.now() / 1000), mailAktiv: mailAktiv() });
+      return json(200, { bestellungen, urlaub, stand: Math.floor(Date.now() / 1000), mailAktiv: mailAktiv(), pushKey: pushKey() });
     }
     if (event.httpMethod === "POST") {
       const body = JSON.parse(event.body || "{}");
       if (body.aktion === "urlaub") return json(200, { urlaub: await saveUrlaub(stripe, body.urlaub) });
+      if (body.aktion === "push_an") {
+        await subscribe(stripe, body);
+        return json(200, { ok: true });
+      }
+      if (body.aktion === "push_aus") {
+        await unsubscribe(stripe, body.endpoint);
+        return json(200, { ok: true });
+      }
       if (body.aktion === "groessentabellen") return json(200, { tabellen: await saveCharts(stripe, body.tabellen) });
       if (body.aktion === "bestand") return json(200, await saveStock(body));
       if (body.aktion === "rechnung") return json(200, await createInvoice(body));

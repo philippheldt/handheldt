@@ -106,7 +106,7 @@ export async function saveUrlaub(stripe, list) {
   return periods;
 }
 
-// Metadaten am Einstellungs-Produkt speichern (legt es beim ersten Mal an). Auch für Größentabellen.
+// Metadaten am Einstellungs-Produkt speichern (legt es beim ersten Mal an). Auch für Größentabellen und Push-Geräte.
 export async function saveSettings(stripe, metadata) {
   try {
     await stripe.products.update(SETTINGS_ID, { metadata });
@@ -115,7 +115,7 @@ export async function saveSettings(stripe, metadata) {
     await stripe.products.create({
       id: SETTINGS_ID,
       name: "handheldt Einstellungen (nicht löschen)",
-      description: "Wird von der Website verwendet (Urlaubsmodus, Größentabellen). Bitte nicht aktivieren oder löschen.",
+      description: "Wird von der Website verwendet (Urlaubsmodus, Größentabellen, Benachrichtigungen). Bitte nicht aktivieren oder löschen.",
       active: false,
       metadata: Object.fromEntries(Object.entries(metadata).filter(([, v]) => v !== "")),
     });
