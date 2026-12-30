@@ -6,7 +6,9 @@ Die Seite `configurator.html` hat zwei Wege:
 - **Noch keine Ahnung? Kurz beschreiben:** nur Beschreibung, ungefähre Menge, Termin, Datei und Kontakt.
   Direktlink: `configurator.html#schnellanfrage`.
 
-Beide Anfragen landen in Netlify unter **Forms** (`konfigurator` bzw. `schnellanfrage`). Dateien laden Kunden
+Beide Anfragen landen in Netlify unter **Forms** (`konfigurator` bzw. `schnellanfrage`) und
+in der Bestellübersicht im Tab **Anfragen** (siehe `SHOP-ANLEITUNG.md`; der Tab liest die Zeilen „Name: Wert“ aus dem
+Feld `konfiguration`). Dateien laden Kunden
 über den pCloud-Upload-Link hoch (Anfragelink, Limit 100 MB, in `src/configurator.html`); im Formular kreuzen sie
 „Ich habe Dateien hochgeladen“ an und sollen ihren Namen in den Dateinamen schreiben. Beim Konfigurator steht im Feld `konfiguration` eine lesbare Zusammenfassung, z. B.:
 
