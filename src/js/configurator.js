@@ -149,27 +149,19 @@
       .join("");
   }
 
-  // Vorschau: für T-Shirts mit Vorderdruck gibt es fertige Bilder, sonst das Grundbild ("vorschau") oder nur die Farbe
+  // Vorschau: jede bedruckte Seite als Zeichnung (js/textilbild.js), ohne Druck nur die Vorderseite
   function renderPreview() {
-    const image = form.querySelector(".config-preview-image");
-    const label = form.querySelector(".config-preview-label");
-    const code = state.product.code;
-    const hex = data.farbwerte[state.product.farben?.[state.color]] || "#e2e0da";
-    form.querySelector(".config-preview-color").style.backgroundColor = hex;
-
-    let src = null;
-    if (code === "TSHI") {
-      const front = state.areas.Vorne;
-      const sizeCode = { Klein: "VKLE", Mittel: "VMIT", Groß: "VGRO" }[front.size];
-      const posCode = { Links: "VPLI", Mitte: "VPMO", Rechts: "VPRE", Sonderwunsch: "VPSO" }[front.position];
-      const colorCode = front.colors === "1" ? "VZ1F" : front.colors === "2" ? "VZ2F" : "VZME";
-      src = front.active ? `TSHI-${sizeCode}-${posCode}-${colorCode}` : "TSHI";
-    } else if (state.product.vorschau) {
-      src = state.product.vorschau;
-    }
-    image.hidden = !src;
-    if (src) image.src = `img/configurator/config/${src}.png`;
-    label.textContent = src ? "" : state.product.name === "Etwas anderes" ? "Dein Wunschprodukt" : state.product.name;
+    const hex = data.farbwerte[state.product.farben?.[state.color]];
+    const active = Object.keys(state.areas).filter((name) => state.areas[name].active);
+    const sides = active.length ? active : ["Vorne"];
+    const preview = form.querySelector(".config-preview");
+    preview.classList.toggle("is-double", sides.length > 1);
+    preview.innerHTML = sides
+      .map((side) => {
+        const area = state.areas[side];
+        return `<figure>${window.textilbild(state.product.code, hex, side, area?.active ? area : null)}<figcaption>${escapeHtml(side)}</figcaption></figure>`;
+      })
+      .join("");
   }
 
   // ---------- Menge und Preis ----------

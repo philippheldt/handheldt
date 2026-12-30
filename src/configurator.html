@@ -2,7 +2,7 @@
 title: "Textil-Konfigurator – Anfrage | handheldt"
 description: "Stell dein eigenes Textil zusammen oder beschreib kurz deine Idee und schick uns eine unverbindliche Anfrage."
 styles: ["configurator.css"]
-bodyScripts: ["js/configurator.js"]
+bodyScripts: ["js/textilbild.js", "js/configurator.js"]
 ---
 <section class="top-distance"></section>
 
@@ -32,11 +32,7 @@ bodyScripts: ["js/configurator.js"]
                 <input type="hidden" name="gesamtmenge">
 
                 <aside class="config-aside">
-                    <div class="config-preview" aria-hidden="true">
-                        <div class="config-preview-color"></div>
-                        <img class="config-preview-image" alt="" hidden eleventy:ignore>
-                        <span class="config-preview-label"></span>
-                    </div>
+                    <div class="config-preview" aria-hidden="true"></div>
                     <div class="config-price" aria-live="polite">
                         <p class="config-price-label">Geschätzter Preis</p>
                         <p class="config-price-total" data-price-total>–</p>

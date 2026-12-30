@@ -88,8 +88,7 @@
           "Mitte",
           "Unten"
         ]
-      },
-      "vorschau": "TSHI"
+      }
     },
     {
       "code": "HOOD",
@@ -128,8 +127,7 @@
           "Mitte",
           "Unten"
         ]
-      },
-      "vorschau": null
+      }
     },
     {
       "code": "SWEA",
@@ -168,8 +166,7 @@
           "Mitte",
           "Unten"
         ]
-      },
-      "vorschau": null
+      }
     },
     {
       "code": "BABY",
@@ -196,8 +193,7 @@
         "Hinten": [
           "Mitte"
         ]
-      },
-      "vorschau": null
+      }
     },
     {
       "code": "TOTE",
@@ -221,8 +217,7 @@
         "Hinten": [
           "Mitte"
         ]
-      },
-      "vorschau": "TOTE"
+      }
     },
     {
       "code": "SONS",
@@ -237,8 +232,7 @@
         "Hinten": [
           "Mitte"
         ]
-      },
-      "vorschau": null
+      }
     }
   ],
   "farbwerte": {
