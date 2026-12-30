@@ -239,11 +239,22 @@ select.field { appearance: auto; }
 .prints { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-1); margin-bottom: var(--gap-1); }
 .print { padding: 14px; border-radius: var(--standard-radius); background: var(--secondary-color); }
 .print h4 { margin: 0; font-size: 0.95rem; font-weight: 700; }
-.print svg { display: block; width: 100%; max-width: 170px; margin: 8px auto 12px; }
+.print svg { display: block; width: 100%; max-width: 170px; margin: 0 auto 12px; }
 .print.none svg { opacity: 0.35; }
 .print p { margin: 0; font-size: 0.875rem; color: var(--muted); }
 .print strong { color: var(--primary-color); font-weight: 600; }
-@media (max-width: 480px) { .print { padding: 12px 10px; } }
+/* Handy: Seiten untereinander, Skizze links, Angaben rechts; unbedruckte Seite nur als Zeile */
+@media (max-width: 560px) {
+  .prints { grid-template-columns: minmax(0, 1fr); }
+  .print { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 14px; align-items: center; }
+  .print svg { margin: 0; }
+  .print h4 { margin-bottom: 4px; font-size: 1rem; }
+  .print p { font-size: 0.95rem; line-height: 1.6; }
+  .print.none { display: block; padding: 10px 14px; }
+  .print.none svg { display: none; }
+  .print.none > div { display: flex; justify-content: space-between; align-items: baseline; }
+  .print.none h4 { margin: 0; }
+}
 .print .wish { margin-top: 6px; color: var(--primary-color); overflow-wrap: anywhere; }
 .inq-message { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .inq-data + .inq-message, .inq-price + .inq-message { margin-top: var(--gap-2); }
@@ -1353,9 +1364,9 @@ body.editing .topbar, body.editing #search { display: none !important; }
     const html = ["Vorne", "Hinten"].map((side) => {
       const p = prints[side];
       const raw = !p && a.angaben.find((x) => x.name === side);
-      return `<div class="print${p ? "" : " none"}"><h4>${side}</h4>${printSketch(TEXTILES[code] ? code : "SONS", hex || "#e2e0da", side, p)}${p
+      return `<div class="print${p ? "" : " none"}">${printSketch(TEXTILES[code] ? code : "SONS", hex || "#e2e0da", side, p)}<div><h4>${side}</h4>${p
         ? `<p>Position <strong>${esc(p.position)}</strong></p><p>Größe <strong>${esc(p.size)}</strong></p><p>Farben <strong>${esc(p.colors)}</strong></p>${p.wish ? `<p class="wish">„${esc(p.wish)}“</p>` : ""}`
-        : `<p>${raw ? "Siehe unten" : "Kein Druck"}</p>`}</div>`;
+        : `<p>${raw ? "Siehe unten" : "Kein Druck"}</p>`}</div></div>`;
     }).join("");
     return { html: `<div class="prints">${html}</div>`, prints };
   }
@@ -1383,6 +1394,8 @@ body.editing .topbar, body.editing #search { display: none !important; }
         const sizes = x.name === "Menge" && x.wert.match(/^(.*?) \(((?:[^:,()]+: \d+(?:, )?)+)\)$/);
         return `<dt>${esc(x.name)}</dt><dd>${x.name === "Farbe" && hex ? `<span class="swatch" style="background:${esc(hex)}"></span>` : ""}${esc(sizes ? sizes[1] : x.wert)}${sizes ? `<div class="opts">${sizes[2].split(", ").map((s) => `<span class="opt">${esc(s.replace(": ", " × "))}</span>`).join("")}</div>` : ""}</dd>`;
       }).join("");
+      // „ca. 344 € – 488 € (17 € – 24 €/Stück, zzgl. Versand)“: Klammer klein darunter
+      const price = /^(.*?) \((.*)\)$/.exec(a.preis) || ["", a.preis, ""];
       const reply = replyLink(a);
       const contact = [
         a.email && `<div>${esc(a.email)}</div>`,
@@ -1402,7 +1415,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
         <div class="o-items">
           ${tiles.html}
           ${rows ? `<dl class="inq-data">${rows}</dl>` : ""}
-          ${a.preis ? `<p class="inq-price">Preisschätzung<strong class="num">${esc(a.preis)}</strong></p>` : ""}
+          ${a.preis ? `<p class="inq-price">Preisschätzung<strong class="num">${esc(price[1])}</strong>${esc(price[2])}</p>` : ""}
           ${a.nachricht ? `<p class="inq-message">${esc(a.nachricht)}</p>` : ""}
         </div>
         ${reply ? `<div class="o-actions"><a class="btn" href="${esc(reply)}">Per E-Mail antworten</a></div>` : ""}
