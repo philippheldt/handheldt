@@ -33,7 +33,8 @@ Alles steht in `src/druckoptionen.json`:
 | `druck.proZusatzfarbe` | Aufschlag pro Stück für jede weitere Farbe einer Druckseite |
 | `druck.farben` | Wie viele Siebe eine Auswahl bedeutet (`"4 oder mehr": [4, 6]` = 4 bis 6) |
 | `produkte[].textil` | Textilpreis pro Stück `[min, max]`; `null` = auf Anfrage („Etwas anderes“) |
-| `produkte[].farben` | Farbname → Stanley/Stella-Farbcode (Hex-Werte in `src/js/configurator.js`) |
+| `produkte[].farben` | Farbname → Stanley/Stella-Farbcode (Farbwert dazu unter `farbwerte`) |
+| `farbwerte` | Stanley/Stella-Farbcode → Hex-Wert für Vorschau und Tab „Anfragen“ |
 | `produkte[].groessen` | `erwachsene`, `baby` oder `null` (keine Größen, z. B. Tote Bag) |
 | `produkte[].bereiche` | Druckseiten und Positionen |
 | `produkte[].vorschau` | Dateiname des Vorschaubilds ohne `.png` (oder `null`) |

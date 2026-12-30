@@ -314,7 +314,9 @@ Passwortgeschützte Seite fürs Team mit allen Bestellungen direkt aus Stripe:
 ### Anfragen aus dem Konfigurator (Tab „Anfragen“)
 
 Zeigt die Anfragen aus `configurator.html` (Netlify-Formulare `konfigurator` und `schnellanfrage`), neueste zuerst,
-je Formular die letzten 100. **Per E-Mail antworten** öffnet das E-Mail-Programm mit Empfänger, Betreff, Anrede, Gruß
+je Formular die letzten 100. Bei
+Konfigurator-Anfragen zeigt eine Skizze in der Textilfarbe, wo vorne und hinten gedruckt wird („Links“/„Rechts“ vom
+Betrachter aus, wie in der Vorschau für die Kunden). **Per E-Mail antworten** öffnet das E-Mail-Programm mit Empfänger, Betreff, Anrede, Gruß
 und der Anfrage darunter (sehr lange Nachrichten werden dort gekürzt). Verschickt wird aus eurem eigenen Postfach.
 
 Einmalig einrichten:

@@ -234,6 +234,17 @@ select.field { appearance: auto; }
 .inq-data dt { padding-right: 20px; color: var(--muted); font-size: 0.875rem; line-height: 1.7; }
 .inq-data dd { font-weight: 600; }
 .inq-data .opts { font-weight: 400; }
+.swatch { display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -2px; border: 1px solid rgba(12, 11, 33, 0.25); border-radius: 50%; }
+/* Druckseiten: Skizze mit Druckfläche, darunter die Angaben */
+.prints { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-1); margin-bottom: var(--gap-1); }
+.print { padding: 14px; border-radius: var(--standard-radius); background: var(--secondary-color); }
+.print h4 { margin: 0; font-size: 0.95rem; font-weight: 700; }
+.print svg { display: block; width: 100%; max-width: 170px; margin: 8px auto 12px; }
+.print.none svg { opacity: 0.35; }
+.print p { margin: 0; font-size: 0.875rem; color: var(--muted); }
+.print strong { color: var(--primary-color); font-weight: 600; }
+@media (max-width: 480px) { .print { padding: 12px 10px; } }
+.print .wish { margin-top: 6px; color: var(--primary-color); overflow-wrap: anywhere; }
 .inq-message { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .inq-data + .inq-message, .inq-price + .inq-message { margin-top: var(--gap-2); }
 .inq-price { margin: var(--gap-2) 0 0; font-size: 0.875rem; color: var(--muted); }
@@ -1243,12 +1254,15 @@ body.editing .topbar, body.editing #search { display: none !important; }
   // ---------- Anfragen aus dem Textil-Konfigurator (netlify/lib/anfragen.js) ----------
   let inquiries = null;
   let inquiriesCut = false;
+  let printOptions = null;
 
   async function showInquiries(force) {
     if (inquiries && !force) return renderInquiries();
     if (!inquiries) $("inquiries").innerHTML = `<div class="white-frame empty"><p class="muted">Anfragen werden geladen …</p></div>`;
     const usedPw = pw;
     try {
+      // Textilfarben für die Skizzen; ohne sie bleibt die Skizze grau
+      if (!printOptions) printOptions = await fetch("/druckoptionen.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
       const res = await fetch(API + "?anfragen=1", { headers: { "x-passwort": pw } });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Fehler " + res.status);
@@ -1291,6 +1305,67 @@ body.editing .topbar, body.editing #search { display: none !important; }
     return href;
   }
 
+  // Umrisse je Produkt (viewBox 100 × 100); y = Mitte der Druckfläche vorne
+  const TEXTILES = {
+    TSHI: { y: 42, shape: `<path d="M38 10Q50 17 62 10L76 16 95 38 82 49 75 43 76 92H24L25 43 18 49 5 38 24 16Z"/>`, neck: true },
+    SWEA: { y: 42, shape: `<path d="M38 10Q50 17 62 10L75 15Q83 20 86 33L95 80 83 83 75 47V92H25V47L17 83 5 80 14 33Q17 20 25 15Z"/>`, neck: true },
+    HOOD: { y: 44, shape: `<path d="M36 13L25 16Q17 20 14 33L5 80 17 83 25 47V92H75V47L83 83 95 80 86 33Q83 20 75 16L64 13Z"/><path d="M35 14Q35 3 50 3T65 14Q59 23 50 23T35 14Z"/>`, front: `<path d="M36 90L40 72H60L64 90" fill="none"/>` },
+    BABY: { y: 42, shape: `<path d="M36 10Q50 19 64 10L78 17 89 34 77 41 73 36V66Q62 74 59 92H41Q38 74 27 66V36L23 41 11 34 22 17Z"/>`, neck: true },
+    TOTE: { y: 65, shape: `<path d="M36 38V17Q36 6 50 6T64 17V38" fill="none" stroke-width="3"/><path d="M22 37H78V94H22Z"/>` },
+    SONS: { y: 50, shape: `<rect x="18" y="8" width="64" height="84" rx="6" stroke-dasharray="4 3"/>` },
+  };
+  const PRINT_SIZE = { Klein: 12, Mittel: 21, "Groß": 31 };
+
+  // „Mittel, Mitte, 2 Farben“ (Aufbau siehe summary() in js/configurator.js)
+  function parsePrint(wert) {
+    const m = /^(Klein|Mittel|Groß), (.*), (\d+(?: oder mehr)?) Farben?$/.exec(wert);
+    if (!m) return null;
+    const wish = /^Sonderwunsch: (.*)$/.exec(m[2]);
+    return { size: m[1], position: wish ? "Sonderwunsch" : m[2], wish: wish ? wish[1] : "", colors: m[3] };
+  }
+
+  function printSketch(code, hex, side, print) {
+    const t = TEXTILES[code];
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const ink = r * 0.299 + g * 0.587 + b * 0.114 > 140 ? "#0c0b21" : "#ffffff";
+    let mark = "";
+    if (print && print.position !== "Sonderwunsch") {
+      const w = PRINT_SIZE[print.size];
+      // Links/Rechts vom Betrachter aus, wie in der Vorschau des Konfigurators
+      const x = 50 + ({ Links: -1, Rechts: 1 }[print.position] || 0) * (23 - w / 2);
+      const y = side === "Hinten" && print.position === "Oben" ? 22 + w / 2 : side === "Hinten" && print.position === "Unten" ? 87 - w / 2 : side === "Hinten" && t.y < 50 ? 53 : t.y;
+      mark = `<rect x="${x - w / 2}" y="${y - w / 2}" width="${w}" height="${w}" rx="1.5" fill="${ink}" fill-opacity="0.22" stroke="${ink}" stroke-width="1.4" stroke-dasharray="3 2"/>`;
+    }
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="${hex}" stroke="#0c0b21" stroke-opacity="0.35" stroke-width="1" stroke-linejoin="round">${t.shape.replace('fill="none" stroke-width="3"', `fill="none" stroke="${hex}" stroke-opacity="1" stroke-width="4"`)}</g>
+      <g fill="none" stroke="${ink}" stroke-opacity="0.45" stroke-width="1">${side === "Vorne" ? (t.neck ? `<path d="M36 11Q50 24 64 11"/>` : t.front || "") : ""}</g>${mark}</svg>`;
+  }
+
+  // Beide Seiten nebeneinander; leer, wenn nichts Lesbares dabei ist (dann bleibt die Textzeile stehen)
+  function printTiles(a, hex) {
+    const prints = {};
+    for (const x of a.angaben) {
+      const print = (x.name === "Vorne" || x.name === "Hinten") && parsePrint(x.wert);
+      if (print) prints[x.name] = print;
+    }
+    if (!Object.keys(prints).length) return { html: "", prints };
+    const product = a.angaben.find((x) => x.name === "Produkt")?.wert;
+    const code = printOptions?.produkte.find((p) => p.name === product)?.code;
+    const html = ["Vorne", "Hinten"].map((side) => {
+      const p = prints[side];
+      const raw = !p && a.angaben.find((x) => x.name === side);
+      return `<div class="print${p ? "" : " none"}"><h4>${side}</h4>${printSketch(TEXTILES[code] ? code : "SONS", hex || "#e2e0da", side, p)}${p
+        ? `<p>Position <strong>${esc(p.position)}</strong></p><p>Größe <strong>${esc(p.size)}</strong></p><p>Farben <strong>${esc(p.colors)}</strong></p>${p.wish ? `<p class="wish">„${esc(p.wish)}“</p>` : ""}`
+        : `<p>${raw ? "Siehe unten" : "Kein Druck"}</p>`}</div>`;
+    }).join("");
+    return { html: `<div class="prints">${html}</div>`, prints };
+  }
+
+  function colorHex(a) {
+    const value = (name) => a.angaben.find((x) => x.name === name)?.wert;
+    const product = printOptions?.produkte.find((p) => p.name === value("Produkt"));
+    return printOptions?.farbwerte?.[product?.farben?.[value("Farbe")]] || "";
+  }
+
   function renderInquiries() {
     if (!inquiries) return;
     const q = $("search").value.trim().toLowerCase();
@@ -1301,10 +1376,12 @@ body.editing .topbar, body.editing #search { display: none !important; }
       return;
     }
     $("inquiries").innerHTML = list.map((a) => {
-      const rows = [...a.angaben, a.wunschtermin && { name: "Wunschtermin", wert: inquiryDate(a) }].filter(Boolean).map((x) => {
+      const hex = colorHex(a);
+      const tiles = printTiles(a, hex);
+      const rows = [...a.angaben.filter((x) => !tiles.prints[x.name]), a.wunschtermin && { name: "Wunschtermin", wert: inquiryDate(a) }].filter(Boolean).map((x) => {
         // „20 Stück (M: 12, L: 8)“: Größen als kleine Felder
         const sizes = x.name === "Menge" && x.wert.match(/^(.*?) \(((?:[^:,()]+: \d+(?:, )?)+)\)$/);
-        return `<dt>${esc(x.name)}</dt><dd>${esc(sizes ? sizes[1] : x.wert)}${sizes ? `<div class="opts">${sizes[2].split(", ").map((s) => `<span class="opt">${esc(s.replace(": ", " × "))}</span>`).join("")}</div>` : ""}</dd>`;
+        return `<dt>${esc(x.name)}</dt><dd>${x.name === "Farbe" && hex ? `<span class="swatch" style="background:${esc(hex)}"></span>` : ""}${esc(sizes ? sizes[1] : x.wert)}${sizes ? `<div class="opts">${sizes[2].split(", ").map((s) => `<span class="opt">${esc(s.replace(": ", " × "))}</span>`).join("")}</div>` : ""}</dd>`;
       }).join("");
       const reply = replyLink(a);
       const contact = [
@@ -1323,6 +1400,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
         </header>
         ${contact ? `<div class="o-address">${contact}</div>` : ""}
         <div class="o-items">
+          ${tiles.html}
           ${rows ? `<dl class="inq-data">${rows}</dl>` : ""}
           ${a.preis ? `<p class="inq-price">Preisschätzung<strong class="num">${esc(a.preis)}</strong></p>` : ""}
           ${a.nachricht ? `<p class="inq-message">${esc(a.nachricht)}</p>` : ""}

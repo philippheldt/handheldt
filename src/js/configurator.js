@@ -11,17 +11,6 @@
   const form = document.querySelector("[data-config-form]");
   if (!form) return;
 
-  // Hex-Werte der Stanley/Stella-Farbcodes
-  const COLOR_HEX = {
-    C001: "#F1F1F1", C002: "#2F2F2F", C004: "#A32E40", C005: "#FEBCCA", C007: "#ECE8DC", C018: "#EDE9E6",
-    C028: "#BCAC9D", C036: "#013D3E", C048: "#BE7D1A", C053: "#4E7DB1", C054: "#F9EFD8", C063: "#B9B7CC",
-    C088: "#1E2D70", C089: "#A6B8AC", C101: "#F0AE96", C112: "#D4A77E", C116: "#52323A", C129: "#EC98BA",
-    C142: "#E6B372", C143: "#FB6445", C144: "#6B8883", C145: "#4AC1E8", C146: "#EBE6ED", C147: "#F6E9E2",
-    C149: "#B2D0EC", C115: "#614790", C204: "#F6B846", C223: "#636359", C244: "#592930", C250: "#D3D3D3",
-    C253: "#5D5D5D", C355: "#BD8D99", C356: "#E8CC87", C357: "#69AEAA", C358: "#AAA696", C504: "#EFEBE7",
-    C591: "#41455B", C651: "#A2A1A6", C652: "#464D5D", C702: "#405361", C715: "#444A5D", C727: "#1F1E30",
-    C728: "#D8E2E3", C729: "#306FA4", C730: "#A64D3B", C731: "#DED4CB", C735: "#A4CDAF",
-  };
   // So viele Farben sind sofort sichtbar, der Rest per „Alle Farben zeigen“
   const VISIBLE_COLORS = 12;
   const PRINT_SIZES = ["Klein", "Mittel", "Groß"];
@@ -84,7 +73,7 @@
         ([name, code]) => `
         <label class="swatch" title="${escapeHtml(name)}">
           <input type="radio" name="ui-farbe" value="${escapeHtml(name)}" ${name === state.color ? "checked" : ""}>
-          <span class="swatch-dot" style="background:${COLOR_HEX[code] || "#ccc"}"></span>
+          <span class="swatch-dot" style="background:${data.farbwerte[code] || "#ccc"}"></span>
           <span class="swatch-name">${escapeHtml(name)}</span>
         </label>`,
       )
@@ -165,7 +154,7 @@
     const image = form.querySelector(".config-preview-image");
     const label = form.querySelector(".config-preview-label");
     const code = state.product.code;
-    const hex = COLOR_HEX[state.product.farben?.[state.color]] || "#e2e0da";
+    const hex = data.farbwerte[state.product.farben?.[state.color]] || "#e2e0da";
     form.querySelector(".config-preview-color").style.backgroundColor = hex;
 
     let src = null;
