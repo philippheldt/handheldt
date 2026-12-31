@@ -77,10 +77,9 @@ button:disabled { opacity: 0.5; cursor: progress; }
 .white-frame > h2 { margin-bottom: 14px; }
 
 /* Anmeldung */
-.login { max-width: 380px; margin: 10vh auto 0; display: grid; gap: var(--gap-1); }
-.login h1 { margin: var(--gap-2) 0 0; }
-.login p { margin: 0 0 var(--gap-2); }
-.login img { height: 72px; width: auto; }
+.login { max-width: 320px; margin: 22vh auto 0; display: grid; gap: var(--gap-1); }
+.login p { margin: 0; text-align: center; }
+.login img { justify-self: center; height: 88px; width: auto; margin-bottom: var(--gap-3); }
 .login input { padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: var(--standard-radius); background: var(--frame); }
 .error { color: var(--alert); }
 
@@ -483,10 +482,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
 
   <form class="login" id="login" hidden>
     <img src="/img/logo.png" alt="handheldt">
-    <h1>Bestellungen</h1>
-    <p class="slanted muted">Interne Übersicht fürs Team</p>
-    <label for="pw" class="small">Passwort</label>
-    <input class="field" id="pw" type="password" autocomplete="current-password" required>
+    <input class="field" id="pw" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort" required>
     <button class="btn" type="submit">Anmelden</button>
     <p class="error" id="login-error" hidden></p>
   </form>
