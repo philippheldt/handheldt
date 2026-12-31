@@ -8,6 +8,7 @@
 //         für dieses Gerät ein- oder ausschalten (netlify/lib/push.js)
 // GET ?groessentabellen=1 -> gespeicherte Größentabellen (null = Standard aus src/groessentabellen.json),
 // POST { aktion: "groessentabellen", tabellen: {...} } -> alle Größentabellen speichern (netlify/lib/groessentabellen.js)
+// GET ?anfragen=1 -> Anfragen aus dem Textil-Konfigurator (netlify/lib/anfragen.js)
 // GET ?bestand=1 -> Bestandsliste aller Shop-Produkte; POST { aktion: "bestand", produktId, bestand, vorher }
 //         speichert das Metadatum "bestand" (Schreibweise wie in SHOP-ANLEITUNG.md, leer = unbegrenzt)
 // POST { aktion: "produkt", produktId?, produkt, bestand?, vorher? } -> Produkt anlegen/bearbeiten (Tab „Produkte“),
@@ -26,6 +27,7 @@ import { pushKey, subscribe, unsubscribe } from "../lib/push.js";
 import { buildMail, mailAktiv, sendMail } from "../lib/versandmail.js";
 import { versandVorschlag } from "../lib/versand.js";
 import { loadUrlaub, saveUrlaub } from "../lib/urlaub.js";
+import { loadInquiries } from "../lib/anfragen.js";
 import { loadCharts, saveCharts } from "../lib/groessentabellen.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
@@ -781,6 +783,9 @@ export const handler = async (event) => {
     }
     if (event.httpMethod === "GET" && event.queryStringParameters?.groessentabellen) {
       return json(200, { tabellen: await loadCharts(stripe) });
+    }
+    if (event.httpMethod === "GET" && event.queryStringParameters?.anfragen) {
+      return json(200, await loadInquiries());
     }
     if (event.httpMethod === "GET" && event.queryStringParameters?.bestand) {
       return json(200, await loadStockList());

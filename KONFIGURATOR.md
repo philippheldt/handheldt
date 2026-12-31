@@ -6,7 +6,9 @@ Die Seite `configurator.html` hat zwei Wege:
 - **Noch keine Ahnung? Kurz beschreiben:** nur Beschreibung, ungefähre Menge, Termin, Datei und Kontakt.
   Direktlink: `configurator.html#schnellanfrage`.
 
-Beide Anfragen landen in Netlify unter **Forms** (`konfigurator` bzw. `schnellanfrage`). Dateien laden Kunden
+Beide Anfragen landen in Netlify unter **Forms** (`konfigurator` bzw. `schnellanfrage`) und
+in der Bestellübersicht im Tab **Anfragen** (siehe `SHOP-ANLEITUNG.md`; der Tab liest die Zeilen „Name: Wert“ aus dem
+Feld `konfiguration`). Dateien laden Kunden
 über den pCloud-Upload-Link hoch (Anfragelink, Limit 100 MB, in `src/configurator.html`); im Formular kreuzen sie
 „Ich habe Dateien hochgeladen“ an und sollen ihren Namen in den Dateinamen schreiben. Beim Konfigurator steht im Feld `konfiguration` eine lesbare Zusammenfassung, z. B.:
 
@@ -31,10 +33,10 @@ Alles steht in `src/druckoptionen.json`:
 | `druck.proZusatzfarbe` | Aufschlag pro Stück für jede weitere Farbe einer Druckseite |
 | `druck.farben` | Wie viele Siebe eine Auswahl bedeutet (`"4 oder mehr": [4, 6]` = 4 bis 6) |
 | `produkte[].textil` | Textilpreis pro Stück `[min, max]`; `null` = auf Anfrage („Etwas anderes“) |
-| `produkte[].farben` | Farbname → Stanley/Stella-Farbcode (Hex-Werte in `src/js/configurator.js`) |
+| `produkte[].farben` | Farbname → Stanley/Stella-Farbcode (Farbwert dazu unter `farbwerte`) |
+| `farbwerte` | Stanley/Stella-Farbcode → Hex-Wert für Vorschau und Tab „Anfragen“ |
 | `produkte[].groessen` | `erwachsene`, `baby` oder `null` (keine Größen, z. B. Tote Bag) |
 | `produkte[].bereiche` | Druckseiten und Positionen |
-| `produkte[].vorschau` | Dateiname des Vorschaubilds ohne `.png` (oder `null`) |
 
 Formel: **Siebe (einmalig) + Menge × (Textil + Druck pro Stück)**, alles zzgl. Versand.
 
@@ -57,8 +59,10 @@ Der Textilpreis geht ohne Aufschlag in die Schätzung ein – euer Anteil steckt
 
 ## Vorschau
 
-Für das T-Shirt (mit Vorderdruck) und die Tote Bag gibt es Vorschaubilder in `src/img/configurator/config/`.
-Für Hoodie, Sweater und Babybody zeigt die Vorschau bisher nur die Farbe mit dem Produktnamen. Für eine
-richtige Vorschau braucht es pro Produkt ein Bild im gleichen Stil: weiß, die Form des Textils transparent
-ausgeschnitten (die Farbe liegt dahinter), z. B. `HOOD.png` in `src/img/configurator/config/`. Dann beim
-Produkt in `druckoptionen.json` `"vorschau": "HOOD"` eintragen.
+Die Bilder zeichnet `src/js/textilbild.js` als SVG, für den Konfigurator und den Tab „Anfragen“ gemeinsam: Vorder- und
+Rückseite je Produkt in der gewählten Farbe, mit dem Hand-Logo als Beispielmotiv in Größe, Position und Farbanzahl.
+Bei „Sonderwunsch“ steht stattdessen ein Stern daneben. T-Shirt, Tote Bag und Logo sind aus den Originalbildern in
+`src/img/configurator/config/` nachgezeichnet; die Bilder selbst werden auf der Website nicht mehr verwendet.
+
+Ein neues Produkt braucht unter `TEXTILES` eine eigene Form (Schlüssel = `code` aus `druckoptionen.json`), sonst
+erscheint ein neutrales Stück Stoff.

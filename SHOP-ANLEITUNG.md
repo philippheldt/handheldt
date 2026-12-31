@@ -283,7 +283,7 @@ das Metadatum `spende_cent` (z. B. `260` = 2,60 €).
 
 Passwortgeschützte Seite fürs Team mit allen Bestellungen direkt aus Stripe:
 
-- Unten drei Tabs: **Bestellungen**, **Produkte** und **Rechnung**, dazu oben rechts eine Suche
+- Unten vier Tabs: **Bestellungen**, **Anfragen**, **Produkte** und **Rechnung**, dazu oben rechts eine Suche
   (Name, Produkt, Größe, Farbe, Nummer).
 - Unter **Bestellungen** schaltet ein Umschalter zwischen **Offen** und **Verschickt**. Bei „Offen“
   wechselt der runde Knopf neben der Tab-Leiste zwischen **Bald raus** (nach Versandfrist),
@@ -310,6 +310,22 @@ Passwortgeschützte Seite fürs Team mit allen Bestellungen direkt aus Stripe:
 - **Spenden** listet alle Spenden aus dem Warenkorb mit Summe und Monatsübersicht.
 - Separat abgerechnete Bestellungen (in Stripe als Rechnung angelegt) erscheinen ebenfalls, ohne
   Aufschlüsselung nach Größe/Farbe.
+
+### Anfragen aus dem Konfigurator (Tab „Anfragen“)
+
+Zeigt die Anfragen aus `configurator.html` (Netlify-Formulare `konfigurator` und `schnellanfrage`), neueste zuerst,
+je Formular die letzten 100. Bei
+Konfigurator-Anfragen zeigt dieselbe Zeichnung wie im Konfigurator, wo vorne und hinten gedruckt wird („Links“/„Rechts“ vom
+Betrachter aus, wie in der Vorschau für die Kunden). **Per E-Mail antworten** öffnet das E-Mail-Programm mit Empfänger, Betreff, Anrede, Gruß
+und der Anfrage darunter (sehr lange Nachrichten werden dort gekürzt). Verschickt wird aus eurem eigenen Postfach.
+
+Einmalig einrichten:
+
+1. Netlify → Profilbild → **User settings → Applications → Personal access tokens → New access token**.
+   Der Token hat Zugriff auf das ganze Netlify-Konto, also nirgends sonst ablegen. Beim Ablaufdatum daran denken,
+   ihn rechtzeitig zu erneuern.
+2. **Project configuration → Environment variables**: Variable `FORMULARE_TOKEN` mit dem Token anlegen
+   (als Secret, Scope: Functions), danach neu deployen.
 
 ### Rechnung von Hand erstellen (Tab „Rechnung“)
 

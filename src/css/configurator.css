@@ -58,44 +58,33 @@
 }
 
 .config-preview {
-  position: relative;
   display: grid;
-  place-items: center;
-  overflow: hidden;
-  aspect-ratio: 1 / 1;
+  align-items: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  padding: 1rem;
   border-radius: var(--standard-radius);
   background: #fff;
 }
 
-/* Farbfläche liegt hinter dem Bild; das Bild ist weiß mit transparenter Textil-Form */
-.config-preview-color {
-  position: absolute;
-  inset: 2%;
-  transition: background-color 0.2s;
+/* Vorne und hinten bedruckt: beide Seiten nebeneinander */
+.config-preview.is-double {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.config-preview-image {
-  position: relative;
+.config-preview figure {
+  margin: 0;
+  text-align: center;
+}
+
+.config-preview svg {
+  display: block;
   width: 100%;
-  height: 100%;
-  object-fit: contain;
 }
 
-.config-preview-image[hidden] {
-  display: none;
-}
-
-/* Ohne Vorschaubild: Name des Produkts auf der Farbfläche */
-.config-preview-label {
-  position: relative;
-  padding: 0.4rem 0.9rem;
-  border-radius: 2rem;
-  background: rgba(255, 255, 255, 0.85);
-  font-weight: 700;
-}
-
-.config-preview-label:empty {
-  display: none;
+.config-preview figcaption {
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .config-price {
@@ -557,6 +546,10 @@
   .config-preview {
     width: 60%;
     margin: 0 auto;
+  }
+
+  .config-preview.is-double {
+    width: 100%;
   }
 
   .config-price-total {

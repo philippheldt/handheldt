@@ -228,6 +228,40 @@ select.field { appearance: auto; }
 .empty { text-align: center; padding: 48px 24px; }
 .empty h2 { font-size: 1.2rem; }
 
+/* ---------- Anfragen aus dem Konfigurator ---------- */
+.inq-data { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0; }
+.inq-data > * { margin: 0; padding: 9px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.inq-data dt { padding-right: 20px; color: var(--muted); font-size: 0.875rem; line-height: 1.7; }
+.inq-data dd { font-weight: 600; }
+.inq-data .opts { font-weight: 400; }
+.swatch { display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -2px; border: 1px solid rgba(12, 11, 33, 0.25); border-radius: 50%; }
+/* Druckseiten: Bild aus js/textilbild.js, darunter die Angaben */
+.prints { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-1); margin-bottom: var(--gap-1); }
+.print { padding: 14px; border-radius: var(--standard-radius); background: var(--secondary-color); }
+.print h4 { margin: 0; font-size: 0.95rem; font-weight: 700; }
+.print svg { display: block; width: 100%; max-width: 170px; margin: 0 auto 12px; }
+.print.none svg { opacity: 0.35; }
+.print p { margin: 0; font-size: 0.875rem; color: var(--muted); }
+.print strong { color: var(--primary-color); font-weight: 600; }
+/* Handy: Seiten untereinander, Bild links, Angaben rechts; unbedruckte Seite nur als Zeile */
+@media (max-width: 560px) {
+  .prints { grid-template-columns: minmax(0, 1fr); }
+  .print { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 14px; align-items: center; }
+  .print svg { margin: 0; }
+  .print h4 { margin-bottom: 4px; font-size: 1rem; }
+  .print p { font-size: 0.95rem; line-height: 1.6; }
+  .print.none { display: block; padding: 10px 14px; }
+  .print.none svg { display: none; }
+  .print.none > div { display: flex; justify-content: space-between; align-items: baseline; }
+  .print.none h4 { margin: 0; }
+}
+.print .wish { margin-top: 6px; color: var(--primary-color); overflow-wrap: anywhere; }
+.inq-message { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.inq-data + .inq-message, .inq-price + .inq-message { margin-top: var(--gap-2); }
+.inq-price { margin: var(--gap-2) 0 0; font-size: 0.875rem; color: var(--muted); }
+@media (min-width: 760px) { .inquiry { grid-template-rows: auto 1fr; } }
+.inq-price strong { display: block; font-size: 1.1rem; color: var(--primary-color); }
+
 /* ---------- Herstellen: was aus den offenen Bestellungen gebraucht wird ---------- */
 .production { display: grid; gap: var(--gap-2); }
 .product { padding: 20px; display: grid; gap: var(--gap-2); border-left: 6px solid var(--due-none); }
@@ -497,6 +531,10 @@ body.editing .topbar, body.editing #search { display: none !important; }
       <div class="production" id="production" hidden></div>
     </section>
 
+    <section id="inquiries-view" hidden>
+      <div class="orders" id="inquiries"></div>
+    </section>
+
     <section id="stock-view" hidden>
       <div id="stock"></div>
       <form class="editor" id="product-editor" novalidate hidden></form>
@@ -662,6 +700,10 @@ body.editing .topbar, body.editing #search { display: none !important; }
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
     <span>Bestellungen<span class="count" data-count="offen"></span></span>
   </button>
+  <button type="button" data-view="anfragen" aria-pressed="false" title="Anfragen aus dem Textil-Konfigurator">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg>
+    <span>Anfragen</span>
+  </button>
   <button type="button" data-view="bestand" aria-pressed="false" title="Produkte: anlegen, bearbeiten, archivieren und Bestand anpassen">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-8h10v8"/><path d="M7 17h10"/></svg>
     <span>Produkte</span>
@@ -687,6 +729,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
 
 <script src="/js/stock.js"></script>
 <script src="/js/label-pdf.js"></script>
+<script src="/js/textilbild.js"></script>
 <script>
 (() => {
   const API = "/.netlify/functions/orders";
@@ -1193,6 +1236,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
     const ordersView = view === "bestellungen";
     const production = ordersView && status === "offen" && sort === "produkte";
     $("orders-view").hidden = !ordersView;
+    $("inquiries-view").hidden = view !== "anfragen";
     $("stock-view").hidden = view !== "bestand";
     $("invoice-view").hidden = view !== "rechnung";
     // Filterknopf nur bei offenen Bestellungen (verschickte stehen immer nach Versanddatum)
@@ -1200,9 +1244,10 @@ body.editing .topbar, body.editing #search { display: none !important; }
     $("new-product").hidden = !(view === "bestand" && !editing && !chartEdit);
     document.body.classList.toggle("editing", view === "bestand" && Boolean(editing || chartEdit));
     document.querySelectorAll("[data-status]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.status === status)));
-    document.querySelector(".topbar h1").textContent = view === "bestand" ? "Produkte" : view === "rechnung" ? "Rechnung erstellen" : "Bestellungen";
+    document.querySelector(".topbar h1").textContent = view === "bestand" ? "Produkte" : view === "anfragen" ? "Anfragen" : view === "rechnung" ? "Rechnung erstellen" : "Bestellungen";
     $("search-toggle").hidden = view === "rechnung";
     if (view === "bestand") return showStock();
+    if (view === "anfragen") return showInquiries();
     if (view === "rechnung") return showInvoice();
     renderStats();
     $("list-bar").hidden = status !== "offen";
@@ -1216,6 +1261,140 @@ body.editing .topbar, body.editing #search { display: none !important; }
     if (production) renderProduction();
     else renderOrders();
     renderLabelsButton();
+  }
+
+  // ---------- Anfragen aus dem Textil-Konfigurator (netlify/lib/anfragen.js) ----------
+  let inquiries = null;
+  let inquiriesCut = false;
+  let printOptions = null;
+
+  async function showInquiries(force) {
+    if (inquiries && !force) return renderInquiries();
+    if (!inquiries) $("inquiries").innerHTML = `<div class="white-frame empty"><p class="muted">Anfragen werden geladen …</p></div>`;
+    const usedPw = pw;
+    try {
+      // Textilfarben für die Skizzen; ohne sie bleibt die Skizze grau
+      if (!printOptions) printOptions = await fetch("/druckoptionen.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const res = await fetch(API + "?anfragen=1", { headers: { "x-passwort": pw } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Fehler " + res.status);
+      // Inzwischen abgemeldet: nichts mehr anzeigen
+      if (pw !== usedPw) return;
+      inquiries = data.anfragen;
+      inquiriesCut = data.gekuerzt;
+      renderInquiries();
+    } catch (err) {
+      if (pw !== usedPw) return;
+      // Schon geladene Anfragen stehen lassen
+      if (inquiries) return toast("Anfragen nicht aktualisiert: " + err.message);
+      $("inquiries").innerHTML = `<div class="white-frame empty"><p class="error">Anfragen konnten nicht geladen werden: ${esc(err.message)}</p></div>`;
+    }
+  }
+
+  const inquiryDate = (a) => (/^\d{4}-\d{2}-\d{2}$/.test(a.wunschtermin) ? isoDatum(a.wunschtermin) : a.wunschtermin);
+
+  // Antwort im E-Mail-Programm: Anrede, Gruß und darunter die Anfrage
+  function replyLink(a) {
+    if (!/^[^\s@,;]+@[^\s@,;]+$/.test(a.email)) return "";
+    const first = a.name.split(/\s+/)[0];
+    const quote = [
+      ...a.angaben.map((x) => (x.name ? `${x.name}: ${x.wert}` : x.wert)),
+      a.wunschtermin && `Wunschtermin: ${inquiryDate(a)}`,
+      a.preis && `Preisschätzung (unverbindlich): ${a.preis}`,
+      a.nachricht && `\n${a.nachricht}`,
+    ].filter(Boolean).join("\n");
+    const link = (text) => {
+      const body = `Hallo${first ? " " + first : ""},\n\ndanke für deine Anfrage!\n\n\n\nViele Grüße\nElisa & Philipp\n\nhandheldt.de\n\n----------\nDeine Anfrage vom ${datum(a.datum)}:\n\n${text}`;
+      return `mailto:${encodeURIComponent(a.email).replace("%40", "@")}?subject=${encodeURIComponent("Deine Anfrage bei handheldt")}&body=${encodeURIComponent(body.replace(/\n/g, "\r\n"))}`;
+    };
+    // Manche Mailprogramme (v. a. unter Windows) öffnen keine Links über ca. 2000 Zeichen: lange Texte kürzen
+    const chars = Array.from(quote);
+    let href = link(quote);
+    while (href.length > 1900 && chars.length) {
+      chars.splice(-20);
+      href = link(chars.join("") + " …");
+    }
+    return href;
+  }
+
+  // „Mittel, Mitte, 2 Farben“ (Aufbau siehe summary() in js/configurator.js)
+  function parsePrint(wert) {
+    const m = /^(Klein|Mittel|Groß), (.*), (\d+(?: oder mehr)?) Farben?$/.exec(wert);
+    if (!m) return null;
+    const wish = /^Sonderwunsch: (.*)$/.exec(m[2]);
+    return { size: m[1], position: wish ? "Sonderwunsch" : m[2], wish: wish ? wish[1] : "", colors: m[3] };
+  }
+
+  // Beide Seiten nebeneinander; leer, wenn nichts Lesbares dabei ist (dann bleibt die Textzeile stehen)
+  function printTiles(a, hex) {
+    const prints = {};
+    for (const x of a.angaben) {
+      const print = (x.name === "Vorne" || x.name === "Hinten") && parsePrint(x.wert);
+      if (print) prints[x.name] = print;
+    }
+    if (!Object.keys(prints).length) return { html: "", prints };
+    const product = a.angaben.find((x) => x.name === "Produkt")?.wert;
+    const code = printOptions?.produkte.find((p) => p.name === product)?.code;
+    const html = ["Vorne", "Hinten"].map((side) => {
+      const p = prints[side];
+      const raw = !p && a.angaben.find((x) => x.name === side);
+      return `<div class="print${p ? "" : " none"}">${window.textilbild(code, hex, side, p)}<div><h4>${side}</h4>${p
+        ? `<p>Position <strong>${esc(p.position)}</strong></p><p>Größe <strong>${esc(p.size)}</strong></p><p>Farben <strong>${esc(p.colors)}</strong></p>${p.wish ? `<p class="wish">„${esc(p.wish)}“</p>` : ""}`
+        : `<p>${raw ? "Siehe unten" : "Kein Druck"}</p>`}</div></div>`;
+    }).join("");
+    return { html: `<div class="prints">${html}</div>`, prints };
+  }
+
+  function colorHex(a) {
+    const value = (name) => a.angaben.find((x) => x.name === name)?.wert;
+    const product = printOptions?.produkte.find((p) => p.name === value("Produkt"));
+    return printOptions?.farbwerte?.[product?.farben?.[value("Farbe")]] || "";
+  }
+
+  function renderInquiries() {
+    if (!inquiries) return;
+    const q = $("search").value.trim().toLowerCase();
+    const list = inquiries.filter((a) => !q || [a.name, a.email, a.telefon, a.nachricht, inquiryDate(a),
+      ...a.angaben.map((x) => `${x.name} ${x.wert}`)].join(" ").toLowerCase().includes(q));
+    if (!list.length) {
+      $("inquiries").innerHTML = `<div class="white-frame empty"><h2>${q ? "Keine Anfragen gefunden." : "Noch keine Anfragen."}</h2></div>`;
+      return;
+    }
+    $("inquiries").innerHTML = list.map((a) => {
+      const hex = colorHex(a);
+      const tiles = printTiles(a, hex);
+      const rows = [...a.angaben.filter((x) => !tiles.prints[x.name]), a.wunschtermin && { name: "Wunschtermin", wert: inquiryDate(a) }].filter(Boolean).map((x) => {
+        // „20 Stück (M: 12, L: 8)“: Größen als kleine Felder
+        const sizes = x.name === "Menge" && x.wert.match(/^(.*?) \(((?:[^:,()]+: \d+(?:, )?)+)\)$/);
+        return `<dt>${esc(x.name)}</dt><dd>${x.name === "Farbe" && hex ? `<span class="swatch" style="background:${esc(hex)}"></span>` : ""}${esc(sizes ? sizes[1] : x.wert)}${sizes ? `<div class="opts">${sizes[2].split(", ").map((s) => `<span class="opt">${esc(s.replace(": ", " × "))}</span>`).join("")}</div>` : ""}</dd>`;
+      }).join("");
+      // „ca. 344 € – 488 € (17 € – 24 €/Stück, zzgl. Versand)“: Klammer klein darunter
+      const price = /^(.*?) \((.*)\)$/.exec(a.preis) || ["", a.preis, ""];
+      const reply = replyLink(a);
+      const contact = [
+        a.email && `<div>${esc(a.email)}</div>`,
+        a.telefon && `<div><a href="tel:${esc(a.telefon.replace(/[^\d+]/g, ""))}">${esc(a.telefon)}</a></div>`,
+      ].filter(Boolean).join("");
+      return `
+      <article class="white-frame order inquiry">
+        <header class="o-head">
+          <h3>${esc(a.name || "Ohne Namen")}</h3>
+          <div class="small muted num">${datum(a.datum)}</div>
+          <div class="pills">
+            <span class="pill">${a.art === "konfigurator" ? "Konfigurator" : "Kurz beschrieben"}</span>
+            ${a.dateien ? `<span class="pill ok">Dateien bei pCloud</span>` : ""}
+          </div>
+        </header>
+        ${contact ? `<div class="o-address">${contact}</div>` : ""}
+        <div class="o-items">
+          ${tiles.html}
+          ${rows ? `<dl class="inq-data">${rows}</dl>` : ""}
+          ${a.preis ? `<p class="inq-price">Preisschätzung<strong class="num">${esc(price[1])}</strong>${esc(price[2])}</p>` : ""}
+          ${a.nachricht ? `<p class="inq-message">${esc(a.nachricht)}</p>` : ""}
+        </div>
+        ${reply ? `<div class="o-actions"><a class="btn" href="${esc(reply)}">Per E-Mail antworten</a></div>` : ""}
+      </article>`;
+    }).join("") + (inquiriesCut ? `<p class="small muted">Ältere Anfragen stehen in Netlify unter Forms.</p>` : "");
   }
 
   // Barzahlung bei Abholung: „Abgeholt & bar bezahlt“ oder „Stornieren“ (Bestand wird zurückgebucht)
@@ -1350,7 +1529,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
     status = btn.dataset.status;
     render();
   }));
-  const renderList = () => (view === "bestand" ? renderStock() : view === "bestellungen" ? render() : null);
+  const renderList = () => (view === "bestand" ? renderStock() : view === "anfragen" ? renderInquiries() : view === "bestellungen" ? render() : null);
   $("search").addEventListener("input", renderList);
   // Lupe oben rechts öffnet das Suchfeld unter dem Kopf, X schließt und leert es
   function setSearch(open) {
@@ -1416,7 +1595,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
     ptr.classList.add("loading");
     ptr.style.transform = "translate(-50%, 0)";
     $("ptr-text").textContent = "Wird aktualisiert …";
-    await (view === "bestand" ? showStock(true) : load());
+    await (view === "bestand" ? showStock(true) : view === "anfragen" ? showInquiries(true) : load());
     ptr.classList.remove("loading");
     ptr.style.transform = "";
   });
@@ -1424,6 +1603,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible" || !pw || $("app").hidden) return;
     load();
+    if (view === "anfragen") showInquiries(true);
     // Produkte frisch holen, solange der Editor nicht offen ist
     if (view === "bestand" && !editing && !chartEdit) showStock(true);
   });
@@ -2893,6 +3073,8 @@ body.editing .topbar, body.editing #search { display: none !important; }
     pw = "";
     try { localStorage.removeItem(KEY); } catch (e) {}
     orders = [];
+    inquiries = null;
+    $("inquiries").innerHTML = "";
     showLogin();
   });
   $("login").addEventListener("submit", (event) => {
