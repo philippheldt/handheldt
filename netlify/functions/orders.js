@@ -541,7 +541,7 @@ async function loadStockList() {
 // Felder wie in SHOP-ANLEITUNG.md. Das Formular baut die Schreibweise (z. B. "S, M, XXL:+2") selbst zusammen.
 const PRODUCT_META = [
   "groessen", "farben", "varianten", "kategorie", "lager", "versandfrei", "vorbestellung", "herstellung",
-  "groessentabelle", "bildordner", "sortierung", "neu_seit", "gewicht", "dicke",
+  "groessentabelle", "bildordner", "sortierung", "neu_seit", "gewicht", "dicke", "streichpreis",
 ];
 
 function cleanProduct(raw) {

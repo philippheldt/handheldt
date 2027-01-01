@@ -307,3 +307,18 @@
 .shop-sort:has(#shop-category:not([hidden])) .shop-count {
   margin-right: auto;
 }
+
+/* Streichpreis bei reduzierten Produkten (Karten und Produktseite) */
+.old-price {
+  color: #6b6b6b;
+  font-weight: 400;
+}
+
+.sale-price {
+  font-weight: 700;
+}
+
+.product-price .old-price {
+  margin-right: 0.3rem;
+  font-size: 1.2rem;
+}

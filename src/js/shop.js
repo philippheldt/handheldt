@@ -233,13 +233,24 @@ function renderProduct() {
 
 // Preis inkl. Aufpreisen der gewählten Optionen (abgerechnet wird serverseitig mit den Stripe-Daten)
 function selectedPrice() {
+  return currentProduct.price + selectedSurcharge();
+}
+
+function selectedSurcharge() {
   const { size, color, variant } = currentProduct.surcharges;
   const extra = (size[selectedSize] || 0) + (color[selectedColor] || 0) + (variant[selectedVariant] || 0);
-  return currentProduct.price + extra / 100;
+  return extra / 100;
 }
 
 function updatePrice() {
   document.getElementById("price").innerText = `${formatPrice(selectedPrice())}*`;
+
+  // Reduziert: früherer Preis durchgestrichen, mit denselben Aufpreisen wie der aktuelle
+  const oldPrice = document.getElementById("old-price");
+  oldPrice.hidden = !currentProduct.comparePrice;
+  if (currentProduct.comparePrice) {
+    document.getElementById("old-price-value").innerText = formatPrice(currentProduct.comparePrice + selectedSurcharge());
+  }
 }
 
 // Auswahl-Buttons für Größe und Farbe; die aktuelle Auswahl steht neben der Überschrift
