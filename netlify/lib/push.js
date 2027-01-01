@@ -1,7 +1,7 @@
 // netlify/lib/push.js
-// Push-Benachrichtigungen aufs Handy bei neuen Bestellungen (Web Push, ohne Zusatzdienst).
+// Push-Benachrichtigungen aufs Handy bei neuen Bestellungen und Anfragen (Web Push, ohne Zusatzdienst).
 // Eingeschaltet wird je Gerät in der Bestellübersicht (bestellungen.html → „Mitteilungen“),
-// verschickt aus stripe-webhook.js und cash-order.js. Anzeige auf dem Gerät: src/push-sw.js.
+// verschickt aus stripe-webhook.js, cash-order.js und submission-created.js. Anzeige auf dem Gerät: src/push-sw.js.
 // Die Geräte stehen am ausgeblendeten Produkt "handheldt_einstellungen" (siehe netlify/lib/urlaub.js),
 // je Gerät ein Metadatum push_<kennung> = "<p256dh> <auth> <endpoint>".
 import { createECDH, createHash, createHmac } from "node:crypto";
@@ -91,7 +91,7 @@ export async function subscribe(stripe, { endpoint, p256dh, auth, test } = {}) {
   if (test) {
     await sendTo(stripe, { key, subscription: { endpoint, keys: { p256dh, auth } } }, {
       title: "Mitteilungen sind an",
-      body: "So meldet sich ab jetzt jede neue Bestellung.",
+      body: "So melden sich ab jetzt neue Bestellungen und Anfragen.",
       tag: "test",
     });
   }
@@ -102,17 +102,10 @@ export async function unsubscribe(stripe, endpoint) {
   if ((await loadDevices(stripe)).some((d) => d.key === key)) await saveSettings(stripe, { [key]: "" });
 }
 
-// Neue Bestellung an alle Geräte melden. Wirft nie: eine Bestellung darf daran nicht scheitern.
-// positionen: ["2× Der Fels · Größe M", …], summe in Cent
-export async function notifyOrder(stripe, { id, name, summe, positionen, bar = false }) {
+// An alle Geräte melden. Wirft nie: eine Bestellung oder Anfrage darf daran nicht scheitern.
+async function notifyAll(stripe, message) {
   try {
     const devices = await loadDevices(stripe);
-    const betrag = `${(summe / 100).toFixed(2).replace(".", ",")} €`;
-    const message = {
-      title: `Neue Bestellung: ${betrag}${bar ? " (bar bei Abholung)" : ""}`,
-      body: [name, positionen.join(", ")].filter(Boolean).join("\n").slice(0, 400),
-      tag: id,
-    };
     const results = await Promise.allSettled(devices.map((device) => sendTo(stripe, device, message)));
     for (const { reason } of results.filter((r) => r.status === "rejected")) {
       console.error("Push fehlgeschlagen:", reason.statusCode || "", reason.body || reason.message);
@@ -120,4 +113,29 @@ export async function notifyOrder(stripe, { id, name, summe, positionen, bar = f
   } catch (error) {
     console.error("Push fehlgeschlagen:", error);
   }
+}
+
+// positionen: ["2× Der Fels · Größe M", …], summe in Cent
+export async function notifyOrder(stripe, { id, name, summe, positionen, bar = false }) {
+  const betrag = `${(summe / 100).toFixed(2).replace(".", ",")} €`;
+  await notifyAll(stripe, {
+    title: `Neue Bestellung: ${betrag}${bar ? " (bar bei Abholung)" : ""}`,
+    body: [name, positionen.join(", ")].filter(Boolean).join("\n").slice(0, 400),
+    tag: id,
+  });
+}
+
+// anfrage: siehe toInquiry() in anfragen.js
+export async function notifyInquiry(stripe, anfrage) {
+  const value = (name) => anfrage.angaben.find((x) => x.name === name)?.wert || "";
+  const text = anfrage.art === "konfigurator"
+    // „20 Stück (M: 12, L: 8)“: Größen weglassen
+    ? [value("Produkt"), value("Farbe"), value("Menge").replace(/ \(.*\)$/, "")].filter(Boolean).join(", ")
+    : anfrage.nachricht.replace(/\s+/g, " ");
+  await notifyAll(stripe, {
+    title: `Neue Anfrage: ${anfrage.name.slice(0, 80) || "ohne Namen"}`,
+    body: Array.from(text).slice(0, 160).join(""),
+    tag: `anfrage-${anfrage.id}`,
+    url: `${PAGE}#anfragen`,
+  });
 }

@@ -358,11 +358,15 @@ Einmalig einrichten: Netlify → **Project configuration → Environment variabl
 `BESTELLUNGEN_PASSWORT` mit dem Team-Passwort (Scope: Functions), danach neu deployen.
 Das Passwort bleibt im Browser gespeichert, bis man auf „Abmelden“ klickt.
 
-### Push-Benachrichtigung bei neuen Bestellungen
+### Push-Benachrichtigung bei neuen Bestellungen und Anfragen
 
 In der Bestellübersicht oben links das Menü öffnen, **Mitteilungen** einschalten und erlauben. Zur Kontrolle kommt
 sofort eine Test-Mitteilung, danach bei jeder bezahlten Bestellung und bei „Abholen und bar bezahlen“ eine mit
 Betrag, Name und Artikeln. Von Hand angelegte Rechnungen melden sich nicht.
+
+Auch jede neue Anfrage aus dem Konfigurator meldet sich (Name, Produkt, Farbe, Menge bzw. Anfang der Beschreibung).
+Antippen öffnet den Tab „Anfragen“. Das läuft über die Funktion `submission-created`, die Netlify bei jeder
+Einsendung ohne Spam-Verdacht selbst startet; der `FORMULARE_TOKEN` ist dafür nicht nötig.
 
 - **iPhone:** geht nur in der Homescreen-App (ab iOS 16.4), nicht im Safari-Tab. Wurde das Symbol vor dieser
   Funktion angelegt und klappt es nicht: Symbol löschen, `handheldt.de/bestellungen.html` in Safari öffnen,

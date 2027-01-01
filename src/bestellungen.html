@@ -77,10 +77,9 @@ button:disabled { opacity: 0.5; cursor: progress; }
 .white-frame > h2 { margin-bottom: 14px; }
 
 /* Anmeldung */
-.login { max-width: 380px; margin: 10vh auto 0; display: grid; gap: var(--gap-1); }
-.login h1 { margin: var(--gap-2) 0 0; }
-.login p { margin: 0 0 var(--gap-2); }
-.login img { height: 72px; width: auto; }
+.login { max-width: 320px; margin: 22vh auto 0; display: grid; gap: var(--gap-1); }
+.login p { margin: 0; text-align: center; }
+.login img { justify-self: center; height: 88px; width: auto; margin-bottom: var(--gap-3); }
 .login input { padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: var(--standard-radius); background: var(--frame); }
 .error { color: var(--alert); }
 
@@ -483,10 +482,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
 
   <form class="login" id="login" hidden>
     <img src="/img/logo.png" alt="handheldt">
-    <h1>Bestellungen</h1>
-    <p class="slanted muted">Interne Übersicht fürs Team</p>
-    <label for="pw" class="small">Passwort</label>
-    <input class="field" id="pw" type="password" autocomplete="current-password" required>
+    <input class="field" id="pw" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort" required>
     <button class="btn" type="submit">Anmelden</button>
     <p class="error" id="login-error" hidden></p>
   </form>
@@ -614,7 +610,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
     <div class="menu" id="menu-list">
       <button class="menu-row" id="push-toggle" type="button" role="switch" aria-checked="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>
-        <span><strong>Mitteilungen</strong><small id="push-toggle-text">Bei neuen Bestellungen</small></span>
+        <span><strong>Mitteilungen</strong><small id="push-toggle-text">Bei Bestellungen und Anfragen</small></span>
         <span class="switch" aria-hidden="true"></span>
       </button>
       <p class="small muted" id="push-status" role="status" hidden></p>
@@ -1518,12 +1514,15 @@ body.editing .topbar, body.editing #search { display: none !important; }
     if (event.target.value !== order.notiz) save(order, { notiz: event.target.value });
   });
 
-  document.querySelectorAll("[data-view]").forEach((btn) => btn.addEventListener("click", () => {
-    if (view === btn.dataset.view) return window.scrollTo({ top: 0, behavior: "smooth" });
-    view = btn.dataset.view;
-    document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+  function setView(name) {
+    view = name;
+    document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === name)));
     if (view === "rechnung") setSearch(false);
     render();
+  }
+  document.querySelectorAll("[data-view]").forEach((btn) => btn.addEventListener("click", () => {
+    if (view === btn.dataset.view) return window.scrollTo({ top: 0, behavior: "smooth" });
+    setView(btn.dataset.view);
   }));
   document.querySelectorAll("[data-status]").forEach((btn) => btn.addEventListener("click", () => {
     status = btn.dataset.status;
@@ -2991,7 +2990,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
     pushOn = on;
     try { on ? localStorage.setItem(PUSH_KEY, "an") : localStorage.removeItem(PUSH_KEY); } catch (e) {}
     $("push-toggle").setAttribute("aria-checked", String(on));
-    $("push-toggle-text").textContent = on ? "An für dieses Gerät" : "Bei neuen Bestellungen";
+    $("push-toggle-text").textContent = on ? "An für dieses Gerät" : "Bei Bestellungen und Anfragen";
   }
   function pushStatus(text, isError) {
     $("push-status").hidden = !text;
@@ -3071,7 +3070,19 @@ body.editing .topbar, body.editing #search { display: none !important; }
   });
   if (pushSupported) {
     navigator.serviceWorker.addEventListener("message", (event) => {
-      if (event.data === "neue-bestellung" && pw) load();
+      if (!pw) return;
+      if (event.data === "neue-bestellung") load();
+      // Beim nächsten Öffnen des Tabs neu laden, oder gleich, wenn er offen ist
+      if (event.data === "neue-anfrage") {
+        if (view === "anfragen") showInquiries(true);
+        else inquiries = null;
+      }
+      // Mitteilung angetippt
+      if (event.data === "zeige-anfragen" || event.data === "zeige-bestellungen") {
+        if ($("app").hidden) return;
+        closeMenu();
+        setView(event.data.replace("zeige-", ""));
+      }
     });
   }
   setPush(pushOn);
@@ -3095,6 +3106,12 @@ body.editing .topbar, body.editing #search { display: none !important; }
     load();
   });
 
+  // Aus einer Mitteilung geöffnet: bestellungen.html#anfragen
+  if (location.hash === "#anfragen") {
+    view = "anfragen";
+    document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+    history.replaceState(null, "", location.pathname);
+  }
   if (pw) load(); else showLogin();
 })();
 </script>

@@ -6,7 +6,7 @@
 //   SITE_ID          setzt Netlify selbst
 
 const API = "https://api.netlify.com/api/v1";
-const FORMS = ["konfigurator", "schnellanfrage"];
+export const FORMS = ["konfigurator", "schnellanfrage"];
 // Netlify liefert höchstens 100 Einträge je Seite, neueste zuerst; ältere stehen weiter in Netlify
 const MAX_PER_FORM = 100;
 
