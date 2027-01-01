@@ -739,6 +739,8 @@ body.editing .topbar, body.editing #search { display: none !important; }
   let pw = "";
   try { pw = localStorage.getItem(KEY) || ""; } catch (e) {}
   let orders = [];
+  // Selbst geschriebene Rechnungen vor der Umstellung auf Stripe: zählen nur im Umsatz
+  let earlierIncome = [];
   let mailEnabled = false;
   let vacations = [];
   let serverPushKey = "";
@@ -791,6 +793,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
     try {
       const data = await api("GET");
       orders = data.bestellungen;
+      earlierIncome = data.fruehereEinnahmen || [];
       mailEnabled = Boolean(data.mailAktiv);
       vacations = data.urlaub || [];
       renderVacations();
@@ -868,7 +871,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
     const open = orders.filter((o) => !o.versendet);
     // Alle Bestellungen zählen zum Bestelldatum, auch noch offene (z. B. Barzahlung bei Abholung).
     // Stornierte stehen gar nicht in der Liste. Der EÜR-Export rechnet dagegen nach Zahlungsdatum.
-    const paid = orders;
+    const paid = [...orders, ...earlierIncome];
     // Umsatz ohne Spenden und Erstattungen, jeweils mit Vergleich zum Zeitraum davor
     const now = Date.now() / 1000;
     const DAY = 86400;
@@ -1016,7 +1019,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
   // Liefert Beschriftungen und zwei Reihen: aktueller Zeitraum und Vergleichszeitraum
   function chartData(mode) {
     // Wie bei den Kacheln: alle Bestellungen zum Bestelldatum, auch noch nicht bezahlte
-    const paid = orders;
+    const paid = [...orders, ...earlierIncome];
     if (mode === "woche") {
       const today = dayStart(new Date());
       const labels = [], now = [], before = [], tipLabels = [];
@@ -3095,6 +3098,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
     pw = "";
     try { localStorage.removeItem(KEY); } catch (e) {}
     orders = [];
+    earlierIncome = [];
     inquiries = null;
     $("inquiries").innerHTML = "";
     showLogin();

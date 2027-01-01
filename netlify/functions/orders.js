@@ -28,6 +28,7 @@ import { buildMail, mailAktiv, sendMail } from "../lib/versandmail.js";
 import { versandVorschlag } from "../lib/versand.js";
 import { loadUrlaub, saveUrlaub } from "../lib/urlaub.js";
 import { loadInquiries } from "../lib/anfragen.js";
+import { loadEarlier } from "../lib/fruehere-einnahmen.js";
 import { loadCharts, saveCharts } from "../lib/groessentabellen.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
@@ -791,18 +792,20 @@ export const handler = async (event) => {
       return json(200, await loadStockList());
     }
     if (event.httpMethod === "GET") {
-      const [shop, rechnungen, produkte, urlaub] = await Promise.all([
+      const [shop, rechnungen, produkte, urlaub, fruehereEinnahmen] = await Promise.all([
         loadSessionOrders(),
         loadInvoiceOrders(),
         // Shop-Produkte für Gewicht/Dicke (Metadaten gewicht, dicke) beim Versandvorschlag
         stripe.products.list({ active: true, limit: 100 }).autoPagingToArray({ limit: 1000 }),
         loadUrlaub(stripe),
+        // Rechnungen aus der Zeit vor Stripe, nur für Umsatz-Kacheln und Diagramm
+        loadEarlier(stripe),
       ]);
       const products = new Map(produkte.map((p) => [p.id, p]));
       const bestellungen = [...shop, ...rechnungen]
         .map((o) => ({ ...o, versandvorschlag: o.versendet ? null : versandVorschlag(o, products) }))
         .sort((a, b) => b.datum - a.datum);
-      return json(200, { bestellungen, urlaub, stand: Math.floor(Date.now() / 1000), mailAktiv: mailAktiv(), pushKey: pushKey() });
+      return json(200, { bestellungen, fruehereEinnahmen, urlaub, stand: Math.floor(Date.now() / 1000), mailAktiv: mailAktiv(), pushKey: pushKey() });
     }
     if (event.httpMethod === "POST") {
       const body = JSON.parse(event.body || "{}");
