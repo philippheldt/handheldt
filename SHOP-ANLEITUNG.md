@@ -34,6 +34,7 @@ Unter **Metadaten** (im Produkt ganz unten) kannst du zusätzlich eintragen:
 | `bestand` | `20`, `S:5, M:10, L:0` oder `Blau:3, Rot:0` | Lagerbestand insgesamt bzw. je Größe, Farbe oder Variante (siehe unten). Kein Eintrag = unbegrenzt |
 | `groessentabelle` | `hoodie`, `sweater`, `tshirt` oder eine eigene Tabelle | Zeigt neben der Größenauswahl den Link „Größentabelle“ (siehe unten) |
 | `bildordner` | `hoodie` | Weitere Produktbilder aus dem Ordner `src/img/produkte/hoodie/` (siehe unten) |
+| `streichpreis` | `15,00` | Früherer Preis, durchgestrichen neben dem aktuellen (siehe „Produkt reduzieren“) |
 | `versandfrei` | `ja` | z. B. Postkarten: Wird nur so etwas bestellt, ist der Versand kostenlos (per Post). Zusammen mit anderen Produkten gilt die normale Pauschale (4,90 € bis 50 €), der Preis zählt zum Warenwert |
 
 **Zeilenumbrüche in der Beschreibung:** `/n` an die Stelle des Umbruchs schreiben, für einen Absatz
@@ -230,9 +231,16 @@ angelegt und der alte deaktiviert. In Stripe: beim Produkt einen neuen Preis anl
 **Standardpreis** festlegen. Abgerechnet
 wird immer der aktuelle Standardpreis aus Stripe.
 
-Achtung bei Rabatten: Wenn du einen Preis senkst und den alten Preis irgendwo
-durchgestrichen zeigst, muss der durchgestrichene Preis der niedrigste Preis der letzten
-30 Tage sein (§ 11 PAngV).
+### Produkt reduzieren (Streichpreis)
+
+In der Bestellübersicht beim Produkt den neuen, niedrigeren **Preis** eintragen und den bisherigen
+Preis ins Feld **Streichpreis**. Er erscheint durchgestrichen in der Shop-Übersicht und auf der
+Produktseite. Direkt in Stripe: Metadatum `streichpreis`, z. B. `15,00`, dazu den neuen Standardpreis.
+
+- Zum Beenden den Preis wieder anheben und den Streichpreis leeren.
+- Ist der Streichpreis nicht höher als der aktuelle Preis, wird er nicht angezeigt.
+- Aufpreise (z. B. für Varianten) kommen auf beide Preise dazu.
+- Der Streichpreis muss der niedrigste Preis der letzten 30 Tage vor der Reduzierung sein (§ 11 PAngV).
 
 ## Bestellungen
 

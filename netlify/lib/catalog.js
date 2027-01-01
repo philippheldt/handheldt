@@ -20,6 +20,14 @@ function parseSurcharge(part) {
   return match ? Math.round(parseFloat(match[1].replace(",", ".")) * 100) : null;
 }
 
+// Metadatum "streichpreis": "15", "15,00" oder "15.00 €" -> Cent. Zählt nur, wenn er über dem
+// aktuellen Preis liegt (sonst null), damit nie ein falscher „Rabatt“ erscheint.
+function parseComparePrice(value, unitAmount) {
+  const match = (value || "").trim().match(/^(\d+(?:[.,]\d{1,2})?)\s*€?$/);
+  const cents = match ? Math.round(parseFloat(match[1].replace(",", ".")) * 100) : 0;
+  return cents > unitAmount ? cents : null;
+}
+
 // Optionen mit optionalem Aufpreis: "S, M, XXL:+2" -> Namen + Aufpreise in Cent
 function parseOptions(value) {
   const names = [];
@@ -156,6 +164,7 @@ export function toShopProduct(product) {
   const colors = parseColors(meta.farben);
   const variants = parseOptions(meta.varianten);
   const preorder = parsePreorder(meta.vorbestellung);
+  const comparePrice = parseComparePrice(meta.streichpreis, price.unit_amount);
 
   return {
     id: product.id,
@@ -163,6 +172,8 @@ export function toShopProduct(product) {
     description: product.description || "",
     price: price.unit_amount / 100,
     unitAmount: price.unit_amount,
+    // Früherer Preis, durchgestrichen neben dem aktuellen (null = nicht reduziert). Nur Anzeige.
+    comparePrice: comparePrice === null ? null : comparePrice / 100,
     currency: "€",
     images: product.images,
     sizes: sizes.names,

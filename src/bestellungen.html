@@ -1856,6 +1856,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
       name: p?.name || "",
       beschreibung: p?.beschreibung || "",
       preis: p ? euroInput(p.preis) : "",
+      streichpreis: m.streichpreis || "",
       bild: p?.bild || "",
       groessen: opts(m.groessen),
       farben: metaList(m.farben).map((entry) => {
@@ -1901,6 +1902,7 @@ body.editing .topbar, body.editing #search { display: none !important; }
       neu_seit: d.neu_seit,
       gewicht: String(d.gewicht).trim().replace(",", "."),
       dicke: String(d.dicke).trim().replace(",", "."),
+      streichpreis: centsOf(d.streichpreis) ? euroInput(centsOf(d.streichpreis)) : "",
     };
   }
 
@@ -1908,6 +1910,11 @@ body.editing .topbar, body.editing #search { display: none !important; }
     if (d.name.trim().length < 2) return "Bitte einen Produktnamen eintragen.";
     const cents = centsOf(d.preis);
     if (cents === null || cents < 50) return "Bitte einen Preis ab 0,50 € eintragen, z. B. 24,90.";
+    if (d.streichpreis.trim()) {
+      const old = centsOf(d.streichpreis);
+      if (old === null) return "Streichpreis bitte als Zahl, z. B. 29,90.";
+      if (old <= cents) return "Der Streichpreis muss höher sein als der Preis. Ohne Rabatt das Feld leer lassen.";
+    }
     for (const [label, rows] of [["Größe", d.groessen], ["Farbe", d.farben], ["Variante", d.varianten]]) {
       const names = rows.map((r) => r.name.trim()).filter(Boolean);
       if (names.some((n) => /[,:/]/.test(n))) return `${label}: Namen bitte ohne Komma, Doppelpunkt und Schrägstrich.`;
@@ -2054,7 +2061,11 @@ body.editing .topbar, body.editing #search { display: none !important; }
           ${editing.uploading ? `<span class="small muted">Wird hochgeladen …</span>` : d.bild ? `<button class="icon-link" type="button" data-image-remove>Bild entfernen</button>` : ""}
         </div>
         ${fieldRow("pe-name", "Name", `<input class="field" id="pe-name" data-f="name" type="text" maxlength="250" value="${val("name")}">`)}
-        ${fieldRow("pe-price", "Preis (€)", `<input class="field num" id="pe-price" data-f="preis" type="text" inputmode="decimal" placeholder="24,90" value="${val("preis")}">`)}
+        <div class="ed-two">
+          ${fieldRow("pe-price", "Preis (€)", `<input class="field num" id="pe-price" data-f="preis" type="text" inputmode="decimal" placeholder="24,90" value="${val("preis")}">`)}
+          ${fieldRow("pe-old-price", "Streichpreis (€)", `<input class="field num" id="pe-old-price" data-f="streichpreis" type="text" inputmode="decimal" placeholder="leer = kein Rabatt" value="${val("streichpreis")}">`)}
+        </div>
+        <p class="field-hint" style="margin:0">Streichpreis: niedrigster Preis der letzten 30 Tage vor der Reduzierung (Pflicht nach PAngV).</p>
         ${fieldRow("pe-desc", "Beschreibung", `<textarea class="field" id="pe-desc" data-f="beschreibung" maxlength="5000" rows="4">${val("beschreibung")}</textarea>`)}
       </section>
 

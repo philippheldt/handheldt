@@ -46,6 +46,14 @@
       </div>`;
   }
 
+  // Reduziert: früherer Preis durchgestrichen vor dem aktuellen (Metadatum "streichpreis")
+  function renderPrice(product) {
+    const prefix = product.hasSurcharges ? "ab " : "";
+    if (!product.comparePrice) return `${prefix}${formatPrice(product.price)}`;
+    return `${prefix}<s class="old-price"><span class="visually-hidden">Vorher </span>${formatPrice(product.comparePrice)}</s>
+      <span class="sale-price"><span class="visually-hidden">Jetzt </span>${formatPrice(product.price)}</span>`;
+  }
+
   function renderCard(product) {
     const card = document.createElement("a");
     card.href = `shop_item.html?id=${encodeURIComponent(product.id)}`;
@@ -72,7 +80,7 @@
         ${images}
       </div>
       <h3>${escapeHtml(product.title)}</h3>
-      <div class="price">${product.hasSurcharges ? "ab " : ""}${formatPrice(product.price)}</div>
+      <div class="price">${renderPrice(product)}</div>
       ${product.freeShipping ? '<div class="card-note">Versandkostenfrei</div>' : ""}`;
     return card;
   }
